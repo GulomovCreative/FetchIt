@@ -484,6 +484,36 @@ class FakeResource
     }
 }
 
+/*
+ * Like LocalizatorResourceTVWrapper: every property goes through __get() and
+ * __set(), so a reference to one of them does not reach the wrapped resource.
+ */
+class FakeWrappedResource
+{
+    /** @var FakeResource */
+    protected $resource;
+
+    public function __construct(FakeResource $resource)
+    {
+        $this->resource = $resource;
+    }
+
+    public function __get($name)
+    {
+        return $this->resource->$name;
+    }
+
+    public function __set($name, $value)
+    {
+        $this->resource->$name = $value;
+    }
+
+    public function __call($name, $arguments)
+    {
+        return call_user_func_array([$this->resource, $name], $arguments);
+    }
+}
+
 class FakeSnippet
 {
     /** @var string */
