@@ -810,10 +810,14 @@ HTML;
             return;
         }
 
-        $output = &$this->modx->resource->_output;
+        // Not a reference to _output: a wrapped resource (Localizator3) would
+        // swallow the changes, so the output is read and written back.
+        $resource = $this->modx->resource;
+        $output = $resource->_output;
         $marked = strpos($output, self::SCRIPT_MARKER) !== false;
         if ($marked) {
             $output = str_replace(self::SCRIPT_MARKER, '', $output);
+            $resource->_output = $output;
         }
         if (!self::$scriptRequested && !$marked) {
             return;
@@ -870,6 +874,7 @@ HTML;
         }
 
         $output = substr_replace($output, join(PHP_EOL, $assets) . PHP_EOL, $position, 0);
+        $resource->_output = $output;
     }
 
 

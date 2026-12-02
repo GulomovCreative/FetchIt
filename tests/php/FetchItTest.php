@@ -680,6 +680,32 @@ class FetchItTest extends TestCase
         $this->assertLogged('has no page output');
     }
 
+    public function testScriptIsAddedThroughAResourceWrapper()
+    {
+        $this->modx->options = array_merge($this->modx->options, [
+            'fetchit.frontend.js' => '[[+assetsUrl]]js/fetchit.js',
+            'fetchit.frontend.default.notifier' => false,
+        ]);
+        $this->fetchit()->loadScript('abc');
+        $this->modx->resource = new FakeWrappedResource(new FakeResource(1));
+        $this->modx->resource->_output = '<html><head></head><body><form></form></body></html>';
+
+        $this->fetchit()->registerScript();
+
+        $this->assertStringContainsString('/js/fetchit.js?v=4.0.0" defer></script>', $this->modx->resource->_output);
+    }
+
+    public function testMarkerIsRemovedThroughAResourceWrapperWithoutAHead()
+    {
+        $this->fetchit()->loadScript('abc');
+        $this->modx->resource = new FakeWrappedResource(new FakeResource(1));
+        $this->modx->resource->_output = '<div class="modal">' . FetchIt::SCRIPT_MARKER . '</div>';
+
+        $this->fetchit()->registerScript();
+
+        $this->assertSame('<div class="modal"></div>', $this->modx->resource->_output);
+    }
+
     public function testNoPageOutputIsNothingForOtherPages()
     {
         $this->modx->resource = new FakeResource(1);
