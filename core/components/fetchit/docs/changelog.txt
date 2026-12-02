@@ -79,6 +79,10 @@ FetchIt 4 replaces both with one package and installs over either of them.
   cleanup of old marks, forms and answers whenever it picked a shard directory
   that was not created yet, which is most of them on a quiet site or after
   "Clear cache". A shard that does not exist is now skipped.
+- On a page whose resource is wrapped by another class, such as the English
+  pages of Localizator3, the script was not added and PHP warned about an
+  "Indirect modification of overloaded property". The output of the page is
+  now read and written back instead of changed through a reference.
 
 ## [4.0.0] - 2026-09-25
 
