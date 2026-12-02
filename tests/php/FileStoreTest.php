@@ -94,14 +94,26 @@ class FileStoreTest extends TestCase
         $store = $this->store();
         $base = $this->modx->getCachePath() . 'fetchit/';
 
-        $store->pruneShard('76');
-        $store->pruneForms('76', 1000);
-        $store->pruneAnswers('76', 1000);
+        // The error handler of MODX logs a warning even under @, as here.
+        $warnings = [];
+        set_error_handler(function ($errno, $message) use (&$warnings) {
+            $warnings[] = $message;
+
+            return true;
+        });
+        try {
+            $store->pruneShard('76');
+            $store->pruneForms('76', 1000);
+            $store->pruneAnswers('76', 1000);
+        } finally {
+            restore_error_handler();
+        }
 
         $this->assertDirectoryDoesNotExist($base . 'tokens/76');
         $this->assertDirectoryDoesNotExist($base . 'forms/76');
         $this->assertDirectoryDoesNotExist($base . 'answers/76');
         $this->assertSame([], $this->logged);
+        $this->assertSame([], $warnings);
     }
 
     public function testItIsNotStrict()
