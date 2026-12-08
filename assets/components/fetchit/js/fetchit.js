@@ -1,5 +1,5 @@
 (function() {
-	// \0@oxc-project+runtime@0.157.0/helpers/esm/typeof.js
+	// \0@oxc-project+runtime@0.160.0/helpers/esm/typeof.js
 	function _typeof(o) {
 		"@babel/helpers - typeof";
 		return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o) {
@@ -8,7 +8,7 @@
 			return o && "function" == typeof Symbol && o.constructor === Symbol && o !== Symbol.prototype ? "symbol" : typeof o;
 		}, _typeof(o);
 	}
-	// \0@oxc-project+runtime@0.157.0/helpers/esm/toPrimitive.js
+	// \0@oxc-project+runtime@0.160.0/helpers/esm/toPrimitive.js
 	function toPrimitive(t, e) {
 		if ("object" != _typeof(t) || !t) return t;
 		var r;
@@ -19,12 +19,12 @@
 		}
 		return ("string" === e ? String : Number)(t);
 	}
-	// \0@oxc-project+runtime@0.157.0/helpers/esm/toPropertyKey.js
+	// \0@oxc-project+runtime@0.160.0/helpers/esm/toPropertyKey.js
 	function toPropertyKey(t) {
 		var i = toPrimitive(t, "string");
 		return "symbol" == _typeof(i) ? i : i + "";
 	}
-	// \0@oxc-project+runtime@0.157.0/helpers/esm/defineProperty.js
+	// \0@oxc-project+runtime@0.160.0/helpers/esm/defineProperty.js
 	function _defineProperty(e, r, t) {
 		return (r = toPropertyKey(r)) in e ? Object.defineProperty(e, r, {
 			value: t,
@@ -386,7 +386,7 @@
 	}
 	function duration(value) {
 		if (value === void 0) return DEFAULT_DURATION;
-		if (value === 0 || value === Infinity) return 0;
+		if (value === 0 || value === 1e400) return 0;
 		if (Number.isFinite(value) && value > 0) return Math.min(value, MAX_DELAY);
 		console.warn(`FetchIt: createNotifier() got duration ${value}; using ${DEFAULT_DURATION}`);
 		return DEFAULT_DURATION;
@@ -484,70 +484,70 @@
 	}
 	// src/pow.ts
 	const K = new Uint32Array([
-		1116352408,
-		1899447441,
-		3049323471,
-		3921009573,
+		0x428a2f98,
+		0x71374491,
+		0xb5c0fbcf,
+		0xe9b5dba5,
 		961987163,
-		1508970993,
-		2453635748,
-		2870763221,
-		3624381080,
+		0x59f111f1,
+		0x923f82a4,
+		0xab1c5ed5,
+		0xd807aa98,
 		310598401,
 		607225278,
-		1426881987,
-		1925078388,
-		2162078206,
-		2614888103,
-		3248222580,
-		3835390401,
-		4022224774,
-		264347078,
+		0x550c7dc3,
+		0x72be5d74,
+		0x80deb1fe,
+		0x9bdc06a7,
+		0xc19bf174,
+		0xe49b69c1,
+		0xefbe4786,
+		0xfc19dc6,
 		604807628,
 		770255983,
-		1249150122,
-		1555081692,
-		1996064986,
-		2554220882,
-		2821834349,
-		2952996808,
-		3210313671,
-		3336571891,
-		3584528711,
-		113926993,
+		0x4a7484aa,
+		0x5cb0a9dc,
+		0x76f988da,
+		0x983e5152,
+		0xa831c66d,
+		0xb00327c8,
+		0xbf597fc7,
+		0xc6e00bf3,
+		0xd5a79147,
+		0x6ca6351,
 		338241895,
 		666307205,
 		773529912,
-		1294757372,
-		1396182291,
-		1695183700,
-		1986661051,
-		2177026350,
-		2456956037,
-		2730485921,
-		2820302411,
-		3259730800,
-		3345764771,
-		3516065817,
-		3600352804,
-		4094571909,
+		0x4d2c6dfc,
+		0x53380d13,
+		0x650a7354,
+		0x766a0abb,
+		0x81c2c92e,
+		0x92722c85,
+		0xa2bfe8a1,
+		0xa81a664b,
+		0xc24b8b70,
+		0xc76c51a3,
+		0xd192e819,
+		0xd6990624,
+		0xf40e3585,
 		275423344,
 		430227734,
 		506948616,
 		659060556,
 		883997877,
 		958139571,
-		1322822218,
-		1537002063,
-		1747873779,
-		1955562222,
-		2024104815,
-		2227730452,
-		2361852424,
-		2428436474,
-		2756734187,
-		3204031479,
-		3329325298
+		0x4ed8aa4a,
+		0x5b9cca4f,
+		0x682e6ff3,
+		0x748f82ee,
+		0x78a5636f,
+		0x84c87814,
+		0x8cc70208,
+		0x90befffa,
+		0xa4506ceb,
+		0xbef9a3f7,
+		0xc67178f2
 	]);
 	const encoder = new TextEncoder();
 	const rotr = (x, n) => x >>> n | x << 32 - n;
@@ -562,14 +562,14 @@
 		words[bytes.length >> 2] |= 128 << 24 - bytes.length % 4 * 8;
 		words[words.length - 1] = bytes.length * 8;
 		const hash = new Uint32Array([
-			1779033703,
-			3144134277,
-			1013904242,
-			2773480762,
-			1359893119,
-			2600822924,
+			0x6a09e667,
+			0xbb67ae85,
+			0x3c6ef372,
+			0xa54ff53a,
+			0x510e527f,
+			0x9b05688c,
 			528734635,
-			1541459225
+			0x5be0cd19
 		]);
 		const w = /* @__PURE__ */ new Uint32Array(64);
 		for (let block = 0; block < blocks; block++) {
