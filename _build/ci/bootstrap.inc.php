@@ -34,6 +34,7 @@ function modx_class($name)
         'modChunk' => 'MODX\Revolution\modChunk',
         'modContext' => 'MODX\Revolution\modContext',
         'modContextSetting' => 'MODX\Revolution\modContextSetting',
+        'modDashboardWidget' => 'MODX\Revolution\modDashboardWidget',
         'modPlugin' => 'MODX\Revolution\modPlugin',
         'modPluginEvent' => 'MODX\Revolution\modPluginEvent',
         'modResource' => 'MODX\Revolution\modResource',
