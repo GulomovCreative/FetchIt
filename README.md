@@ -41,7 +41,7 @@ FetchIt submits the forms of a MODX site with the Fetch API: no page reload, no 
 - **FormIt out of the box.** Properties such as `&hooks`, `&validate` and `&emailTo` go to FormIt as they are, with no wrappers. Instead of FormIt you can name a snippet of your own that returns JSON (`success`, `message`, `data`).
 - **Your own markup.** All it takes is a form chunk with attributes: `data-error` for the errors of fields, `data-success` and `data-validation-error` for the messages of the form. The classes of invalid fields are system settings.
 - **Works without JavaScript too.** With FormIt the form is sent the usual way, and the messages and the values entered come back through its placeholders. Unless a proof of work or a captcha is on: they need JavaScript.
-- **Spam protection by default:** a signed single-use token, a minimum fill time, a hidden trap field and a limit of submissions. Optionally a proof of work and a captcha: Cloudflare Turnstile, Google reCAPTCHA v3 or Yandex SmartCaptcha. Plugins add rules of their own. A dashboard widget counts the refusals by reason.
+- **Spam protection by default:** a signed single-use token, a minimum fill time, a hidden trap field and a limit of submissions. Optionally a proof of work and a captcha: Cloudflare Turnstile, Google reCAPTCHA v3, Yandex SmartCaptcha or hCaptcha. Plugins add rules of their own. A dashboard widget counts the refusals by reason.
 - **No dependencies.** The script needs no jQuery or other libraries and uses the native Fetch API and `FormData` (`XMLHttpRequest` for forms with files). It is loaded with `defer` and loads no other files, except the script of the captcha provider when a captcha is on.
 - **Built-in notifications**, or your own through `FetchIt.Message`: Bootstrap, SweetAlert2, anything.
 - **Events** `fetchit:before`, `fetchit:after`, `fetchit:success`, `fetchit:error`, `fetchit:reset`: add data, cancel a submission, show a modal.
@@ -191,15 +191,16 @@ Both are off by default and help when spam gets through the main checks. They wo
 
 **Proof of work.** `fetchit.protection.pow` sets the difficulty in bits: 0 turns it off, 24 is the most (a larger value or one that is not a number is logged and replaced). Before sending, the browser looks for a number `n` such that SHA-256 of `token:n` starts with that many zero bits, and sends it in the `fetchit_pow` field. Solving starts as soon as the visitor enters the form, so the solution is usually ready by the time they press the button, while every submission costs a bot processor time. 16 bits take about 65 thousand hashes on average: about a third of a second on a computer, several times longer on a phone. Every bit doubles the time, 20 bits take about 16 times longer. When a page from a cache asks for less than the server, FetchIt solves again and sends the form once more by itself. With a proof of work on, a form cannot be sent without JavaScript.
 
-**Captcha.** Set `fetchit.captcha` to `turnstile` (Cloudflare Turnstile), `recaptcha` (Google reCAPTCHA v3) or `smartcaptcha` (Yandex SmartCaptcha), and `fetchit.captcha.site_key` and `fetchit.captcha.secret_key` to the keys from the provider's dashboard. Until both keys are set, the captcha stays off and the log says what is missing (the same for a misspelt provider). FetchIt adds the provider's script and gets its answer before sending:
+**Captcha.** Set `fetchit.captcha` to `turnstile` (Cloudflare Turnstile), `recaptcha` (Google reCAPTCHA v3), `smartcaptcha` (Yandex SmartCaptcha) or `hcaptcha` (hCaptcha), and `fetchit.captcha.site_key` and `fetchit.captcha.secret_key` to the keys from the provider's dashboard. Until both keys are set, the captcha stays off and the log says what is missing (the same for a misspelt provider). FetchIt adds the provider's script and gets its answer before sending:
 
 - Turnstile shows its widget in a `.fetchit-captcha` block before the first button with `type="submit"`, or at the end of the form when there is none;
 - reCAPTCHA v3 has no widget: an answer is asked for each submission, with the action `fetchit`. Answers scoring below `fetchit.captcha.min_score` (0.5 by default) are refused;
-- SmartCaptcha works invisibly and shows a puzzle only when in doubt.
+- SmartCaptcha works invisibly and shows a puzzle only when in doubt;
+- hCaptcha shows its widget in the same place as Turnstile. When the visitor did not tick it, the check starts at the submission.
 
 The server checks the answer last among the checks of the protection (`OnFetchItBeforeProcess` plugins run after it), so bots without a token never reach the provider. When the provider refuses the answer, the visitor sees `fetchit_err_captcha`. When the provider does not answer, answers with an error or does not accept the secret key, the form is refused too, but with `fetchit_err_captcha_unavailable` ("the check is unavailable right now"), and the cause is logged. When the provider's script did not load (an ad blocker, CSP), the visitor closed the puzzle or the widget failed, the form is not sent and the visitor sees `fetchit_err_captcha_client`. The captcha works only through FetchIt: a form sent without JavaScript does not pass it.
 
-For a development site Turnstile has [test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/): site `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA`.
+For a development site Turnstile has [test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/): site `1x00000000000000000000AA`, secret `1x0000000000000000000000000000000AA`. So does [hCaptcha](https://docs.hcaptcha.com/#integration-testing-test-keys): site `10000000-ffff-ffff-ffff-000000000001`, secret `0x0000000000000000000000000000000000000000`; it does not work on `localhost`, so give the site a name in the `hosts` file.
 
 ### What the visitor sees
 
@@ -410,7 +411,7 @@ All settings are in the `fetchit` namespace.
 | `fetchit.protection.pow` | `0` | The difficulty of the proof of work, bits; 0 turns it off, 24 at most |
 | `fetchit.page_cache` | `No` | A full-page cache serves the pages with forms, [see above](#things-to-keep-in-mind) |
 | `fetchit.protection.store` | `files` | Where the state of the protection is kept. `files`: used tokens, the forms of `fetchit.page_cache`, the answers kept for retries (1 hour) and the counters of the dashboard widget (7 days) in `core/cache/fetchit/` (kept on "Clear cache"), rate counters in the MODX cache (reset by it); one server. `db`: all of it in the table `fetchit_store`, shared by several servers with synchronised clocks. Empty means `files`; any other value refuses the forms and is logged |
-| `fetchit.captcha` | | `turnstile`, `recaptcha` or `smartcaptcha`; empty for none |
+| `fetchit.captcha` | | `turnstile`, `recaptcha`, `smartcaptcha` or `hcaptcha`; empty for none |
 | `fetchit.captcha.site_key` | | The site key from the captcha provider |
 | `fetchit.captcha.secret_key` | | The secret key from the captcha provider |
 | `fetchit.captcha.min_score` | `0.5` | reCAPTCHA v3: the minimum score, from 0 to 1 |
