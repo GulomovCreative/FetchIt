@@ -392,7 +392,8 @@ class FetchItFileStore implements FetchItStore
     public function tally($day, $name, $now)
     {
         $dir = $this->tallyPath();
-        if (!is_dir($dir)) {
+        if (!is_dir($dir) && !@mkdir($dir, 0775, true)) {
+            // Another request may have just created the parent, which fails a recursive mkdir().
             @mkdir($dir, 0775, true);
         }
         $handle = @fopen($dir . $day . '.php', 'c+');
