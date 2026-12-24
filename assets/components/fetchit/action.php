@@ -28,7 +28,7 @@ if (!empty($_REQUEST['pageId']) && !empty($_SERVER['HTTP_X_FETCHIT_ACTION']) && 
 
 $FetchIt = FetchIt::service($modx);
 
-if ($refused = $FetchIt->refuseRequest($_SERVER, $_POST, $_FILES)) {
+if ($refused = $FetchIt->refuseRequest($_SERVER, $_POST, $_FILES, (string)ini_get('post_max_size'))) {
     http_response_code($refused['status']);
     echo $refused['body'];
 } elseif (empty($_POST)) {

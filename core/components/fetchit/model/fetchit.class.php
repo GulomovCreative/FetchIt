@@ -178,22 +178,31 @@ class FetchIt
      */
     public static function openPage($modx, $id)
     {
-        $resource = $modx->getObject('modResource', $id);
-        if (!$resource || $resource->get('deleted')) {
+        // Only the context first: getObject() checks the load policy, and the
+        // user and the permissions must be those of the context of the page.
+        $query = $modx->newQuery('modResource', ['id' => $id]);
+        $query->select('context_key');
+        $context = (string)$modx->getValue($query->prepare());
+        if ($context === '') {
             return;
         }
 
-        // The user and the permissions are those of the context of the page.
-        $previous = $modx->context->get('key');
-        $context = $resource->get('context_key');
+        $current = $modx->context;
+        $previous = $current->get('key');
         if ($context !== $previous && !$modx->switchContext($context)) {
+            // MODX leaves no context at all when it could not prepare the new one.
+            $modx->context = $current;
+
             return;
         }
 
+        $resource = $modx->getObject('modResource', $id);
         // Without a session of MODX hasPermission() allows everything.
-        $published = $resource->get('published')
-            || ($modx->getSessionState() === modX::SESSION_STATE_INITIALIZED && $modx->hasPermission('view_unpublished'));
-        if ($published && $resource->checkPolicy('view')) {
+        if ($resource && !$resource->get('deleted')
+            && ($resource->get('published')
+                || ($modx->getSessionState() === modX::SESSION_STATE_INITIALIZED && $modx->hasPermission('view_unpublished')))
+            && $resource->checkPolicy('view')
+        ) {
             $modx->resource = $resource;
         } elseif ($context !== $previous) {
             $modx->switchContext($previous);
@@ -338,19 +347,25 @@ class FetchIt
      * The answer to a request of action.php that cannot be a submission of a
      * form, before anything looks for the form: no key, a key of a wrong
      * format, or a body over post_max_size, for which PHP leaves $_POST and
-     * $_FILES empty. Null for any other request, one without a body too.
+     * $_FILES empty. Null for any other request, one without fields too (no
+     * body, or one that is not of a form, such as JSON).
      *
      * @param array $server $_SERVER
      * @param array $post $_POST
      * @param array $files $_FILES
+     * @param string $postMaxSize post_max_size of php.ini, as 8M; 0 for no limit
      *
      * @return array|null status (HTTP) and body (JSON)
      */
-    public function refuseRequest(array $server, array $post, array $files)
+    public function refuseRequest(array $server, array $post, array $files, $postMaxSize)
     {
         $action = isset($server['HTTP_X_FETCHIT_ACTION']) ? $server['HTTP_X_FETCHIT_ACTION'] : '';
         $length = isset($server['CONTENT_LENGTH']) ? (int)$server['CONTENT_LENGTH'] : 0;
-        $tooLarge = !$post && !$files && $action !== '' && $length > 0;
+        // ini_parse_quantity() is only in PHP 8.2 and later.
+        $units = ['k' => 1024, 'm' => 1024 ** 2, 'g' => 1024 ** 3];
+        $unit = strtolower(substr($postMaxSize, -1));
+        $limit = (int)$postMaxSize * (isset($units[$unit]) ? $units[$unit] : 1);
+        $tooLarge = !$post && !$files && $action !== '' && $limit > 0 && $length > $limit;
         if (!$post && !$tooLarge) {
             return null;
         }

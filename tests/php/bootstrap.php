@@ -312,6 +312,9 @@ class modX
     /** @var string[] Contexts the visitor may not load */
     public $closedContexts = [];
 
+    /** @var string[] Contexts that cannot be prepared */
+    public $brokenContexts = [];
+
     /** @var array[] context => the permissions the visitor has there */
     public $permissions = [];
 
@@ -320,11 +323,17 @@ class modX
 
     /**
      * As modX::switchContext(): false, and the old context stays, when the
-     * visitor may not load the new one.
+     * visitor may not load the new one; no context at all when the new one
+     * could not be prepared.
      */
     public function switchContext($key)
     {
         if ($key === $this->context->key || in_array($key, $this->closedContexts, true)) {
+            return false;
+        }
+        if (in_array($key, $this->brokenContexts, true)) {
+            $this->context = null;
+
             return false;
         }
         $this->context = new FakeContext($key);
@@ -352,6 +361,21 @@ class modX
         return '<form></form>';
     }
 
+    public function newQuery($class, array $criteria)
+    {
+        return new FakeQuery($class, $criteria);
+    }
+
+    /**
+     * As xPDO::getValue(): false when there is no row.
+     */
+    public function getValue(FakeQuery $query)
+    {
+        $id = $query->criteria['id'];
+
+        return isset($this->resources[$id]) ? $this->resources[$id]->get($query->column) : false;
+    }
+
     public function getObject($class, $criteria)
     {
         if ($class === 'modSnippet' && isset($this->snippets[$criteria['name']])) {
@@ -361,7 +385,8 @@ class modX
             return $this->settings[$criteria['key']];
         }
         if ($class === 'modResource' && isset($this->resources[$criteria])) {
-            return $this->resources[$criteria];
+            // As modAccessibleObject::_loadInstance().
+            return $this->resources[$criteria]->checkPolicy('load') ? $this->resources[$criteria] : null;
         }
 
         return null;
@@ -521,6 +546,34 @@ class FakeCacheManager
     }
 }
 
+class FakeQuery
+{
+    /** @var string */
+    public $class;
+
+    /** @var array */
+    public $criteria;
+
+    /** @var string */
+    public $column;
+
+    public function __construct($class, array $criteria)
+    {
+        $this->class = $class;
+        $this->criteria = $criteria;
+    }
+
+    public function select($column)
+    {
+        $this->column = $column;
+    }
+
+    public function prepare()
+    {
+        return $this;
+    }
+}
+
 class FakeContext
 {
     /** @var string */
@@ -548,8 +601,11 @@ class FakeResource
     /** @var array */
     public $fields;
 
-    /** @var string[] The policies the visitor has */
-    public $policies = ['load', 'view'];
+    /** @var modX|null With it the policies are those of the current context */
+    public $modx;
+
+    /** @var array[] context => the policies the visitor has there; all by default */
+    public $policies = [];
 
     public function __construct($id, array $fields = [])
     {
@@ -568,7 +624,9 @@ class FakeResource
 
     public function checkPolicy($policy)
     {
-        return in_array($policy, $this->policies, true);
+        $context = $this->modx ? $this->modx->context->key : '';
+
+        return !isset($this->policies[$context]) || in_array($policy, $this->policies[$context], true);
     }
 }
 
