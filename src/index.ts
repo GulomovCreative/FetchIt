@@ -64,11 +64,16 @@ class NoAnswer {
 }
 
 /**
+ * What FetchIt reads of an answer, of fetch() or of upload().
+ */
+type Answer = Pick<Response, 'status' | 'url' | 'headers' | 'json'>;
+
+/**
  * A request whose headers came: read() reads the body within the same
  * timeout, done() stops the timeout of a body left unread.
  */
 interface Sent {
-  query: Response;
+  query: Answer;
   read (): Promise<unknown>;
   done (): void;
 }
@@ -114,6 +119,14 @@ function submittedData (form: HTMLFormElement, submitter: HTMLButtonElement | HT
     formData.append(submitter.name, submitter.value);
   }
   return formData;
+}
+
+/**
+ * Whether a file was chosen: a file field left empty gives an empty file
+ * without a name.
+ */
+function hasFiles (formData: FormData): boolean {
+  return Array.from(formData.values()).some(value => typeof value !== 'string' && value.name !== '');
 }
 
 /**
@@ -168,6 +181,7 @@ class FetchIt implements FetchItInstance {
     after: 'fetchit:after',
     reset: 'fetchit:reset',
     retry: 'fetchit:retry',
+    progress: 'fetchit:progress',
   } as const
 
   declare form: HTMLFormElement;
@@ -624,11 +638,11 @@ class FetchIt implements FetchItInstance {
   }
 
   /**
-   * POST the form. Without a key and a timeout exactly as before; with
-   * them the X-FetchIt-Submission header and an abort after
-   * config.timeout, which also covers reading the body. A rejection, or a
-   * body read stopped by the timeout or a dropped connection, becomes a
-   * NoAnswer.
+   * POST the form, one with files through upload(). Without a key and a
+   * timeout exactly as before; with them the X-FetchIt-Submission header
+   * and an abort after config.timeout, which also covers reading the body.
+   * A rejection, or a body read stopped by the timeout or a dropped
+   * connection, becomes a NoAnswer.
    */
   async post (formData: FormData, submission: string): Promise<Sent> {
     const timeout = Math.max(Number(this.config.timeout) || 0, 0);
@@ -649,9 +663,9 @@ class FetchIt implements FetchItInstance {
       }, timeout * 1000);
     }
     const done = () => clearTimeout(timer);
-    let query: Response;
+    let query: Answer;
     try {
-      query = await fetch(this.request, init);
+      query = await (hasFiles(formData) ? this.upload(formData, init) : fetch(this.request, init));
     } catch (error) {
       done();
       throw new NoAnswer(timedOut ? new TimeoutError(timeout) : error);
@@ -671,6 +685,37 @@ class FetchIt implements FetchItInstance {
       }
     };
     return { query, read, done };
+  }
+
+  /**
+   * fetch() of a form with files through XMLHttpRequest: fetch() does not
+   * tell how much of the body is sent (fetchit:progress). It resolves when
+   * the whole answer came, and rejects as fetch() does.
+   */
+  upload (formData: FormData, init: RequestInit): Promise<Answer> {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', this.request.url);
+      xhr.responseType = 'arraybuffer';
+      new Headers(init.headers ?? this.request.headers).forEach((value, name) => xhr.setRequestHeader(name, value));
+      xhr.upload.onprogress = ({ loaded, total }) => {
+        // A form taken off the page tells nobody, as failRequest() does.
+        if (!this.destroyed) {
+          dispatch('fetchit:progress', { form: this.form, formData, loaded, total, fetchit: this }, false);
+        }
+      };
+      xhr.onload = () => {
+        const headers = new Headers();
+        xhr.getAllResponseHeaders().trim().split(/[\r\n]+/).filter(Boolean).forEach(line => {
+          const colon = line.indexOf(':');
+          headers.append(line.slice(0, colon), line.slice(colon + 1).trim());
+        });
+        resolve({ status: xhr.status, url: xhr.responseURL, headers, json: () => new Response(xhr.response).json() });
+      };
+      xhr.onerror = xhr.onabort = () => reject(new TypeError('FetchIt: the connection failed'));
+      init.signal?.addEventListener('abort', () => xhr.abort());
+      xhr.send(formData);
+    });
   }
 
   /**

@@ -744,6 +744,13 @@
 		return formData;
 	}
 	/**
+	* Whether a file was chosen: a file field left empty gives an empty file
+	* without a name.
+	*/
+	function hasFiles(formData) {
+		return Array.from(formData.values()).some((value) => typeof value !== "string" && value.name !== "");
+	}
+	/**
 	* The data of a submission as a string, to tell whether the form is sent
 	* again with the same data: the fields of the form, without the token, the
 	* proof of work and the captcha answer, which are new for each submission.
@@ -1096,11 +1103,11 @@
 			return sent;
 		}
 		/**
-		* POST the form. Without a key and a timeout exactly as before; with
-		* them the X-FetchIt-Submission header and an abort after
-		* config.timeout, which also covers reading the body. A rejection, or a
-		* body read stopped by the timeout or a dropped connection, becomes a
-		* NoAnswer.
+		* POST the form, one with files through upload(). Without a key and a
+		* timeout exactly as before; with them the X-FetchIt-Submission header
+		* and an abort after config.timeout, which also covers reading the body.
+		* A rejection, or a body read stopped by the timeout or a dropped
+		* connection, becomes a NoAnswer.
 		*/
 		async post(formData, submission) {
 			const timeout = Math.max(Number(this.config.timeout) || 0, 0);
@@ -1126,7 +1133,7 @@
 			const done = () => clearTimeout(timer);
 			let query;
 			try {
-				query = await fetch(this.request, init);
+				query = await (hasFiles(formData) ? this.upload(formData, init) : fetch(this.request, init));
 			} catch (error) {
 				done();
 				throw new NoAnswer(timedOut ? new TimeoutError(timeout) : error);
@@ -1146,6 +1153,45 @@
 				read,
 				done
 			};
+		}
+		/**
+		* fetch() of a form with files through XMLHttpRequest: fetch() does not
+		* tell how much of the body is sent (fetchit:progress). It resolves when
+		* the whole answer came, and rejects as fetch() does.
+		*/
+		upload(formData, init) {
+			return new Promise((resolve, reject) => {
+				var _init$headers, _init$signal;
+				const xhr = new XMLHttpRequest();
+				xhr.open("POST", this.request.url);
+				xhr.responseType = "arraybuffer";
+				new Headers((_init$headers = init.headers) !== null && _init$headers !== void 0 ? _init$headers : this.request.headers).forEach((value, name) => xhr.setRequestHeader(name, value));
+				xhr.upload.onprogress = ({ loaded, total }) => {
+					if (!this.destroyed) dispatch("fetchit:progress", {
+						form: this.form,
+						formData,
+						loaded,
+						total,
+						fetchit: this
+					}, false);
+				};
+				xhr.onload = () => {
+					const headers = new Headers();
+					xhr.getAllResponseHeaders().trim().split(/[\r\n]+/).filter(Boolean).forEach((line) => {
+						const colon = line.indexOf(":");
+						headers.append(line.slice(0, colon), line.slice(colon + 1).trim());
+					});
+					resolve({
+						status: xhr.status,
+						url: xhr.responseURL,
+						headers,
+						json: () => new Response(xhr.response).json()
+					});
+				};
+				xhr.onerror = xhr.onabort = () => reject(/* @__PURE__ */ new TypeError("FetchIt: the connection failed"));
+				(_init$signal = init.signal) === null || _init$signal === void 0 || _init$signal.addEventListener("abort", () => xhr.abort());
+				xhr.send(formData);
+			});
 		}
 		/**
 		* Add the solution of the proof of work and the captcha's answer.
@@ -1580,7 +1626,8 @@
 		error: "fetchit:error",
 		after: "fetchit:after",
 		reset: "fetchit:reset",
-		retry: "fetchit:retry"
+		retry: "fetchit:retry",
+		progress: "fetchit:progress"
 	});
 	window.FetchIt = FetchIt;
 })();

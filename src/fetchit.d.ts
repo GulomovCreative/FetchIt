@@ -204,6 +204,18 @@ interface FetchItRetryDetail extends FetchItBeforeDetail {
 }
 
 /**
+ * fetchit:progress, not cancelable: a part of the body of a form with files
+ * was sent. Once loaded equals total, the answer is still to come. A retry
+ * counts from the start.
+ */
+interface FetchItProgressDetail extends FetchItBeforeDetail {
+  /** Bytes sent so far, the other fields of the form included */
+  loaded: number;
+  /** Bytes to send */
+  total: number;
+}
+
+/**
  * fetchit:reset, not cancelable: the form is being reset (its button,
  * form.reset(), or after a success); the fields still hold their values.
  */
@@ -219,6 +231,7 @@ interface FetchItEventMap {
   'fetchit:error': CustomEvent<FetchItErrorDetail>;
   'fetchit:reset': CustomEvent<FetchItResetDetail>;
   'fetchit:retry': CustomEvent<FetchItRetryDetail>;
+  'fetchit:progress': CustomEvent<FetchItProgressDetail>;
 }
 
 // The events are dispatched on document and do not bubble: listen on
@@ -284,6 +297,7 @@ interface FetchItStatic {
     readonly after: 'fetchit:after';
     readonly reset: 'fetchit:reset';
     readonly retry: 'fetchit:retry';
+    readonly progress: 'fetchit:progress';
   };
   /** Used when the config has no requestErrorMessage */
   defaultRequestErrorMessage: string;

@@ -39,10 +39,18 @@ test.describe('form with its own handler', () => {
       buffer: Buffer.from('hello'),
     })
 
+    await page.evaluate(() => {
+      document.addEventListener('fetchit:progress', event => {
+        const { loaded, total } = (event as CustomEvent).detail
+        document.body.dataset.progress = `${loaded > 0 && loaded === total}`
+      })
+    })
+
     const answer = page.waitForResponse('**/action.php')
     await page.getByRole('button', { name: 'Send' }).click()
     const body = await (await answer).json()
 
+    await expect(page.locator('body')).toHaveAttribute('data-progress', 'true')
     expect(body.data.topics).toEqual(['news', 'events'])
     expect(body.data.file).toBe('hello.txt:5')
     await expect(page.locator('[data-success]')).toHaveText('Thanks, ann@example.com')
