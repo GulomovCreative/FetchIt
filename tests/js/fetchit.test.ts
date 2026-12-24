@@ -2105,7 +2105,7 @@ function fakeSmartCaptcha() {
 
 function fakeHcaptcha(execute: () => Promise<{ response: string }> = async () => ({ response: 'executed-answer' })) {
   return {
-    render: vi.fn((_element: HTMLElement, _options: { sitekey: string }) => 'widget-1'),
+    render: vi.fn((_element: HTMLElement, _options: { sitekey: string }): string | undefined => 'widget-1'),
     getResponse: vi.fn(() => ''),
     execute: vi.fn(execute),
     reset: vi.fn(),
@@ -2224,12 +2224,15 @@ describe('captchas', () => {
     sendsAgain(form)
   })
 
-  it('a script that does not load is reported, not sent to be refused', async () => {
+  it.each([
+    ['turnstile', 'challenges.cloudflare.com'],
+    ['hcaptcha', 'js.hcaptcha.com'],
+  ] as const)('a script that does not load is reported, not sent to be refused: %s', async (provider, host) => {
     vi.useFakeTimers()
     try {
       vi.spyOn(console, 'error').mockImplementation(() => {})
       const form = mountProtectedForm()
-      FetchIt.create(captchaConfig('turnstile'))
+      FetchIt.create(captchaConfig(provider))
       const fetch = answerWithToken({ success: true, message: 'Sent', data: [] }, null)
       vi.stubGlobal('fetch', fetch)
 
@@ -2238,7 +2241,7 @@ describe('captchas', () => {
 
       expect(fetch).not.toHaveBeenCalled()
       expect(element(form, '[data-validation-error]').textContent).toBe('The check could not be completed')
-      expect(String(vi.mocked(console.error).mock.calls[0]![0])).toContain('challenges.cloudflare.com')
+      expect(String(vi.mocked(console.error).mock.calls[0]![0])).toContain(host)
       expect(form.getAttribute('data-fetchit-state')).toBe('error')
       expect(form.hasAttribute('aria-busy')).toBe(false)
       sendsAgain(form)
@@ -2429,6 +2432,60 @@ describe('captchas', () => {
     expect(fetch).not.toHaveBeenCalled()
     expect(String(vi.mocked(console.error).mock.calls[0]![0])).toContain('challenge-closed')
     sendsAgain(form)
+  })
+
+  it('hCaptcha: a widget that did not load is replaced at the next submission', async () => {
+    const hcaptcha = fakeHcaptcha()
+    hcaptcha.render.mockReturnValueOnce('broken').mockReturnValueOnce('widget-2')
+    hcaptcha.execute.mockRejectedValueOnce('challenge-error')
+    window.hcaptcha = hcaptcha
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const form = mountProtectedForm()
+    FetchIt.create(captchaConfig('hcaptcha'))
+    const fetch = answerWithToken({ success: true, message: 'Sent', data: [] }, null)
+    vi.stubGlobal('fetch', fetch)
+
+    await submit(form)
+    await vi.waitFor(() => expect(element(form, '[data-validation-error]').textContent).toBe('The check could not be completed'))
+    expect(hcaptcha.remove).toHaveBeenCalledWith('broken')
+    expect(hcaptcha.reset).not.toHaveBeenCalled()
+
+    await submit(form)
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled())
+
+    expect(hcaptcha.execute).toHaveBeenLastCalledWith('widget-2', { async: true })
+    expect(form.querySelectorAll('.fetchit-captcha')).toHaveLength(1)
+  })
+
+  it('hCaptcha: a wrong site key is reported, no other widget is asked', async () => {
+    const hcaptcha = fakeHcaptcha()
+    hcaptcha.render.mockReturnValue(undefined)
+    window.hcaptcha = hcaptcha
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const form = mountProtectedForm()
+    FetchIt.create(captchaConfig('hcaptcha'))
+    vi.stubGlobal('fetch', vi.fn())
+
+    await submit(form)
+    await vi.waitFor(() => expect(element(form, '[data-validation-error]').textContent).toBe('The check could not be completed'))
+
+    expect(hcaptcha.getResponse).not.toHaveBeenCalled()
+    expect(hcaptcha.execute).not.toHaveBeenCalled()
+  })
+
+  it('hCaptcha: renders the widget after its script has read its parameters', async () => {
+    let ready = false
+    const hcaptcha = fakeHcaptcha()
+    hcaptcha.render.mockImplementation(() => {
+      expect(ready).toBe(true)
+      return 'widget-1'
+    })
+    mountProtectedForm()
+    window.hcaptcha = hcaptcha
+    setTimeout(() => { ready = true }, 1)
+    FetchIt.create(captchaConfig('hcaptcha'))
+
+    await vi.waitFor(() => expect(hcaptcha.render).toHaveReturnedWith('widget-1'))
   })
 
   it('warns when the server asks for a captcha the page does not have', async () => {
@@ -3623,6 +3680,22 @@ describe('timeout and retries', () => {
     expect(keyOf(fetch.mock.calls[2])).toBe(keyOf(fetch.mock.calls[0]))
   })
 
+  it('keeps the key when only the answer in the field of an hCaptcha widget changed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const form = mountForm()
+    const answer = document.createElement('textarea')
+    answer.name = 'h-captcha-response'
+    answer.value = 'answer-1'
+    form.append(answer)
+    const fetch = await timedOut(form, {}, { body: sent })
+
+    answer.value = 'answer-2'
+    await send(form)
+
+    expect(fetch).toHaveBeenCalledTimes(3)
+    expect(keyOf(fetch.mock.calls[2])).toBe(keyOf(fetch.mock.calls[0]))
+  })
+
   it('keeps the key when only the token and the captcha answer changed', async () => {
     let answers = 0
     window.grecaptcha = { ready: callback => callback(), execute: vi.fn(async () => `answer-${++answers}`), reset: vi.fn() }
@@ -3643,7 +3716,6 @@ describe('timeout and retries', () => {
       expect(keyOf(fetch.mock.calls[2])).toBe(keyOf(fetch.mock.calls[0]))
     } finally {
       delete window.grecaptcha
-    delete window.hcaptcha
     }
   })
 
@@ -3734,7 +3806,6 @@ describe('timeout and retries', () => {
       expect(keyOf(fetch.mock.calls[1])).toBe(keyOf(fetch.mock.calls[0]))
     } finally {
       delete window.grecaptcha
-    delete window.hcaptcha
     }
   })
 })

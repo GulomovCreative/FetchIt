@@ -26,7 +26,7 @@ interface Window {
     subscribe?(widget: number, event: string, callback: (detail?: unknown) => void): () => void;
   };
   hcaptcha?: {
-    render(element: HTMLElement, options: { sitekey: string }): string;
+    render(element: HTMLElement, options: { sitekey: string }): string | undefined;
     execute(widget: string, options: { async: true }): Promise<{ response: string }>;
     getResponse(widget: string): string;
     reset(widget: string): void;
