@@ -621,6 +621,25 @@
 		return bits;
 	}
 	/**
+	* Let the page work. Not a timer: a background tab runs those about once a
+	* second. Not scheduler.yield(): it goes on ahead of the timers of the page,
+	* which then do not run until the proof of work is solved.
+	*/
+	function pause() {
+		return new Promise((resolve) => {
+			if (typeof MessageChannel === "undefined") {
+				setTimeout(resolve, 0);
+				return;
+			}
+			const { port1, port2 } = new MessageChannel();
+			port1.onmessage = () => {
+				port1.close();
+				resolve();
+			};
+			port2.postMessage(null);
+		});
+	}
+	/**
 	* Find the solution for a token: `bits` comes from the server, 0 to 24. It
 	* yields to the page every `batch` attempts, so the page stays responsive;
 	* `signal` stops it.
@@ -629,7 +648,7 @@
 		for (let n = 0;; n++) {
 			if (zeroBits(sha256(`${token}:${n}`)) >= bits) return String(n);
 			if (n % batch === batch - 1) {
-				await new Promise((resolve) => setTimeout(resolve, 0));
+				await pause();
 				if (signal === null || signal === void 0 ? void 0 : signal.aborted) throw new Error("FetchIt: the proof of work was stopped");
 			}
 		}

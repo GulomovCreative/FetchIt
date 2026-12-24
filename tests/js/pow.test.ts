@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createHash } from 'node:crypto'
 import { sha256, solve, zeroBits } from '../../src/pow'
 
@@ -25,6 +25,11 @@ describe('sha256', () => {
 })
 
 describe('proof of work', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
   it('counts the leading zero bits', () => {
     expect(zeroBits(new Uint32Array([0x5f36efce, 0]))).toBe(1)
     expect(zeroBits(new Uint32Array([0, 0x0000ffff]))).toBe(48)
@@ -49,5 +54,31 @@ describe('proof of work', () => {
     controller.abort()
 
     await expect(solve('token', 30, controller.signal, 10)).rejects.toThrow('stopped')
+  })
+
+  it('yields without timers, which a background tab slows down', async () => {
+    const timer = vi.spyOn(globalThis, 'setTimeout')
+    const channel = vi.spyOn(globalThis, 'MessageChannel')
+
+    await solve('token', 8, undefined, 10)
+
+    expect(channel).toHaveBeenCalled()
+    expect(timer).not.toHaveBeenCalled()
+  })
+
+  it('lets the timers of the page run while it solves', async () => {
+    const controller = new AbortController()
+    setTimeout(() => controller.abort(), 0)
+
+    await expect(solve('token', 30, controller.signal, 10)).rejects.toThrow('stopped')
+  })
+
+  it('yields with timers where there is no MessageChannel', async () => {
+    vi.stubGlobal('MessageChannel', undefined)
+    const timer = vi.spyOn(globalThis, 'setTimeout')
+
+    await solve('token', 8, undefined, 10)
+
+    expect(timer).toHaveBeenCalled()
   })
 })
