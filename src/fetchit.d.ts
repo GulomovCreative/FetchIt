@@ -32,7 +32,8 @@ interface FetchItConfig extends FetchItObserveOptions {
   /**
    * Shown when the form could not be sent: a network error, an answer that
    * is not FetchIt's, a failed proof of work (and a captcha that gave no
-   * answer, without captchaErrorMessage)
+   * answer, a timeout or data too large to send, without a message of their
+   * own: captchaErrorMessage, timeoutMessage, tooLargeMessage)
    */
   requestErrorMessage?: string | undefined;
   /** Seconds to wait for the answer to one attempt (&timeout); 0 or none waits as long as the browser */
@@ -185,9 +186,10 @@ interface FetchItSuccessDetail extends FetchItAfterDetail {
  * fetchit:error, cancelable. FetchIt.Message.error has already run.
  * Cancelling it keeps the field errors and the [data-validation-error]
  * message off the form. response is null when no usable FetchIt answer came
- * (a network error, an answer that is not FetchIt's, a captcha without an
- * answer, data too large to send); error then tells why: its name is
- * 'TooLargeError' for the data.
+ * (a network error, a timeout, an answer that is not FetchIt's, a captcha
+ * without an answer) or the data was too large to send; error then tells
+ * why: an Error whose name is 'TimeoutError' when the timeout ran out,
+ * 'TooLargeError' when the form was not sent for its size.
  */
 interface FetchItErrorDetail extends FetchItBeforeDetail {
   response: FetchItResponse | null;

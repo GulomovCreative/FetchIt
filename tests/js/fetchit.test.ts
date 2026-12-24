@@ -1453,7 +1453,11 @@ describe('data over the limits of the server', () => {
   const tooLargeMessage = 'Too large'
   const sent = { success: true, message: 'Thank you', data: [] }
 
-  // Two files of 6 bytes each and, in the fields, "Ann" (3 bytes).
+  afterEach(() => {
+    delete window.grecaptcha
+  })
+
+  // Files of 6 and 5 bytes and, in the fields, "Ann" (3 bytes).
   async function send(overrides: Partial<Config>, before?: Handler) {
     const form = mountForm()
     FetchIt.create(config({ tooLargeMessage, ...overrides }))
@@ -1466,7 +1470,7 @@ describe('data over the limits of the server', () => {
     on('fetchit:error', onError)
     on('fetchit:before', before ?? (({ detail }) => {
       detail.formData.append('files[]', new File(['123456'], 'a.txt'))
-      detail.formData.append('files[]', new File(['123456'], 'b.txt'))
+      detail.formData.append('files[]', new File(['12345'], 'b.txt'))
     }))
     await submit(form)
     return { form, fetch, onError }
@@ -1474,7 +1478,7 @@ describe('data over the limits of the server', () => {
 
   // pageId, "5", is a byte more.
   for (const [name, limits] of Object.entries({
-    'data over maxSize': { maxSize: 15, maxFileSize: 6 },
+    'data over maxSize': { maxSize: 14, maxFileSize: 6 },
     'a file over maxFileSize': { maxSize: 1000, maxFileSize: 5 },
   })) {
     it(`does not send ${name} and tells the visitor`, async () => {
@@ -1489,13 +1493,11 @@ describe('data over the limits of the server', () => {
       expect(onError).toHaveBeenCalledOnce()
       expect(onError.mock.calls[0]![0].detail.response).toBeNull()
       expect(onError.mock.calls[0]![0].detail.error.name).toBe('TooLargeError')
-      // The form can be sent again.
-      expect(instance(form)!.pending).toBeFalsy()
     })
   }
 
   for (const [name, limits] of Object.entries({
-    'files over maxFileSize only together': { maxSize: 16, maxFileSize: 6 },
+    'files over maxFileSize only together': { maxSize: 15, maxFileSize: 6 },
     'any data with limits of 0': { maxSize: 0, maxFileSize: 0 },
     'any data without limits in the config': {},
   })) {
@@ -1508,6 +1510,28 @@ describe('data over the limits of the server', () => {
       expect(element(form, '[data-success]').textContent).toBe('Thank you')
     })
   }
+
+  it('asks for no captcha for data that is too large, and sends the form once it is smaller', async () => {
+    const execute = vi.fn(async () => 'answer')
+    window.grecaptcha = { ready: callback => callback(), execute, reset: vi.fn() }
+    const { form, fetch } = await send(
+      { maxSize: 8, captcha: { provider: 'recaptcha', siteKey: 'key' } },
+      ({ detail }) => detail.formData.delete('pageId'),
+    )
+    expect(fetch).toHaveBeenCalledOnce()
+    execute.mockClear()
+    fetch.mockClear()
+
+    field(form, 'name').value = '123456789'
+    await submit(form)
+    expect(execute).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
+
+    field(form, 'name').value = 'Ann'
+    await submit(form)
+    expect(execute).toHaveBeenCalledOnce()
+    expect(fetch).toHaveBeenCalledOnce()
+  })
 
   it('counts text in bytes, and against maxSize only', async () => {
     const before: Handler = ({ detail }) => detail.formData.set('name', 'Анна')
