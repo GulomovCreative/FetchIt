@@ -96,6 +96,12 @@ FetchIt 4 replaces both with one package and installs over either of them.
 - The proof of work no longer slows down to minutes in a background tab: it
   yields to the page through `MessageChannel` instead of timers, which the
   browser runs there about once a second.
+- The session of a visitor grew with every page when the properties of a form
+  depend on the page. It now keeps the 50 forms shown last, or all the forms of
+  one page when it has more.
+- A form sent without JavaScript passed no files in `fields` to the processing
+  snippet. `fields` now has the files from `$_FILES`, as for a form sent
+  through FetchIt.
 
 ## [4.0.0] - 2026-09-25
 
