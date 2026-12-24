@@ -57,7 +57,7 @@ FetchIt submits the forms of a MODX site with the Fetch API: no page reload, no 
 
 **Events and types.** `fetchit:before`, `fetchit:after`, `fetchit:success`, `fetchit:error` and `fetchit:reset` are dispatched on `document` with the form, its data and the answer of the server, and any of them can be cancelled. TypeScript types ship next to the script, and the script is type-checked against them.
 
-**No dependencies.** The native Fetch API and `FormData`, files included. The minified script is 19 KB, about 7 KB in gzip, loaded with `defer`. A page can hold as many forms as you like, each with its own key and handler.
+**No dependencies.** The native Fetch API and `FormData` (`XMLHttpRequest` for forms with files). The minified script is 19 KB, about 7 KB in gzip, loaded with `defer`. A page can hold as many forms as you like, each with its own key and handler.
 
 **Upgrading.** FetchIt 4 replaces the 1.x line for MODX 2 and the 3.x line for MODX 3 and installs over either of them, keeping the system settings and chunks; the snippet calls need no changes. The API of both lines works on both versions of MODX. What may affect your code is listed in the README, under Upgrading to FetchIt 4.
 
