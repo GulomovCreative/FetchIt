@@ -22,6 +22,6 @@ body:
     id: alternatives
     attributes:
       label: Альтернативы / Alternatives
-      description: Что уже пробовали или почему не хватает событий fetchit:success. / What you have tried, or why the fetchit:success events are not enough.
+      description: Что уже пробовали или почему не хватает события fetchit:success. / What you have tried, or why the fetchit:success event is not enough.
     validations:
       required: false
