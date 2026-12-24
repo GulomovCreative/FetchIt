@@ -195,6 +195,8 @@ class FetchIt implements FetchItInstance {
   static powField = 'fetchit_pow';
   // The number of the last id newErrorId() made.
   static lastErrorId = 0;
+  // The ids link() added to aria-describedby, by field.
+  static links = new WeakMap<Element, string[]>();
   static events = {
     before: 'fetchit:before',
     success: 'fetchit:success',
@@ -980,9 +982,10 @@ class FetchIt implements FetchItInstance {
   }
 
   /**
-   * Announce the messages of the form to screen readers: a role for the
-   * elements that have none of their own. Set at the start, as a live region
-   * has to be there before its text.
+   * Give the messages of the form a role for screen readers, unless they
+   * have one of their own. A message hidden with display: none becomes a live
+   * region only together with its text: an alert is usually announced then, a
+   * status not always.
    */
   setMessageRoles () {
     this.form.querySelectorAll('[data-success]:not([role])').forEach(element => element.setAttribute('role', 'status'));
@@ -992,9 +995,9 @@ class FetchIt implements FetchItInstance {
   /**
    * Focus the first invalid field that takes the focus: a hidden one does
    * not (config.focusError; a config without it, from a page cached by an
-   * earlier version, has it on). A visitor who went elsewhere since the
-   * submission, or a dialog with the message, keeps the focus; focused is
-   * the element that had it then.
+   * earlier version, has it on). Focus that left the form since the
+   * submission stays: the visitor went elsewhere, or a dialog with the
+   * message took it. focused is the element that had it at the submission.
    */
   focusFirstError (focused: Element | null) {
     const active = document.activeElement;
@@ -1005,8 +1008,10 @@ class FetchIt implements FetchItInstance {
     this.elements
       .filter(field => field.getAttribute('aria-invalid') === 'true')
       .some(field => {
+        const before = document.activeElement;
         (field as HTMLElement).focus();
-        return document.activeElement === field;
+        // Select2 passes the focus of its select on to its own element.
+        return document.activeElement === field || document.activeElement !== before;
       });
   }
 
@@ -1025,7 +1030,7 @@ class FetchIt implements FetchItInstance {
 
     const errors = this.getErrors(name);
     errors.forEach(error => {
-      fields.forEach(field => FetchIt.describe(field, error.id, false));
+      fields.forEach(field => FetchIt.unlink(field, error.id));
       error.style.display = 'none'
       error.innerHTML = ''
     });
@@ -1064,7 +1069,7 @@ class FetchIt implements FetchItInstance {
       error.style.display = '';
       error.textContent = safeMessage;
       error.id ||= FetchIt.newErrorId();
-      fields.forEach(field => FetchIt.describe(field, error.id, true));
+      fields.forEach(field => FetchIt.link(field, error.id));
     });
   }
 
@@ -1120,7 +1125,8 @@ class FetchIt implements FetchItInstance {
       return [];
     }
 
-    const value = FetchIt.escapeAttribute(name);
+    // The server names an array field topics, its input is named topics[].
+    const value = FetchIt.escapeAttribute(name.replace(/\[\]$/, ''));
     return Array.from(this.form.querySelectorAll<HTMLElement>(`[data-error="${value}"], [data-error="${value}[]"]`));
   }
 
@@ -1129,7 +1135,8 @@ class FetchIt implements FetchItInstance {
       return [];
     }
 
-    return Array.from(this.form.querySelectorAll(`[data-custom="${FetchIt.escapeAttribute(name)}"]`));
+    const value = FetchIt.escapeAttribute(name.replace(/\[\]$/, ''));
+    return Array.from(this.form.querySelectorAll(`[data-custom="${value}"], [data-custom="${value}[]"]`));
   }
 
   get elements (): Element[] {
@@ -1168,22 +1175,37 @@ class FetchIt implements FetchItInstance {
   }
 
   /**
-   * Add an id to aria-describedby of a field or take it out; the other ids
-   * there, a hint of the field for example, stay.
+   * Link a field to its error through aria-describedby; the other ids there,
+   * a hint of the field for example, stay.
    */
-  static describe (field: Element, id: string, on: boolean) {
-    const before = (field.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
-    const ids = before.filter(other => other !== id);
-    if (on) {
-      ids.push(id);
-    } else if (ids.length === before.length) {
+  static link (field: Element, id: string) {
+    const ids = FetchIt.describedBy(field);
+    if (!ids.includes(id)) {
+      field.setAttribute('aria-describedby', [...ids, id].join(' '));
+      FetchIt.links.set(field, [...FetchIt.links.get(field) ?? [], id]);
+    }
+  }
+
+  /**
+   * Take a link made by link() away. One the site wrote itself stays: a site
+   * that shows its errors on its own would not get it back.
+   */
+  static unlink (field: Element, id: string) {
+    const links = FetchIt.links.get(field) ?? [];
+    if (!links.includes(id)) {
       return;
     }
+    FetchIt.links.set(field, links.filter(other => other !== id));
+    const ids = FetchIt.describedBy(field).filter(other => other !== id);
     if (ids.length) {
       field.setAttribute('aria-describedby', ids.join(' '));
     } else {
       field.removeAttribute('aria-describedby');
     }
+  }
+
+  static describedBy (field: Element): string[] {
+    return (field.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
   }
 
   /**

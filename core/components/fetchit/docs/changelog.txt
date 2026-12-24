@@ -67,13 +67,12 @@ FetchIt 4 replaces both with one package and installs over either of them.
   submissions let through and those refused, by reason, for each day. The
   counters are in the protection store, with no addresses and nothing of the
   forms. Add the widget to a dashboard in the manager.
-- Errors that screen readers tell: after a submission with errors the focus
+- Errors are accessible to screen readers: after a submission with errors the focus
   goes to the first invalid field (`&focusError=0` turns it off), a field is
   linked to its `[data-error]` through `aria-describedby` while it has an
   error, and `[data-validation-error]` and `[data-success]` without a role of
   their own get `role="alert"` and `role="status"`. In `tpl.FetchIt.example`
-  the errors are now outside `<label>`, and the success message has
-  `role="status"`.
+  the errors are now outside `<label>`.
 
 ### Changed
 
@@ -97,6 +96,9 @@ FetchIt 4 replaces both with one package and installs over either of them.
 
 ### Fixed
 
+- The error of an array field (`name="topics[]"` with
+  `data-error="topics"`) stayed after the field changed and after a
+  successful submission, and so did the class of its `data-custom`.
 - A form processed by FormIt with the `redirect` hook, or by a snippet that
   calls `$modx->sendRedirect()`, showed that it could not be sent though it
   was processed, and the visitor sent it again. The redirect now comes as an

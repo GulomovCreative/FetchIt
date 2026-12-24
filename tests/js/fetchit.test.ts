@@ -901,8 +901,13 @@ describe('accessibility of errors', () => {
 
     const other = mountForm()
     FetchIt.create(config())
-    on('fetchit:error', event => event.preventDefault())
+    // The site shows the error itself.
+    on('fetchit:error', event => {
+      event.preventDefault()
+      event.detail.fetchit.setError('email', 'Own')
+    })
     await submit(other)
+    expect(field(other, 'email').getAttribute('aria-invalid')).toBe('true')
     expect(document.activeElement).toBe(document.body)
   })
 
@@ -924,6 +929,82 @@ describe('accessibility of errors', () => {
     search.focus()
     await new Promise(resolve => setTimeout(resolve, 0))
     expect(document.activeElement).toBe(search)
+  })
+
+  it('takes the focus from the button of the form and from elsewhere in it', async () => {
+    const form = mountForm()
+    form.insertAdjacentHTML('beforeend', '<a href="#">Terms</a>')
+    const button = element(form, 'button')
+    FetchIt.create(config())
+    refuse({ email: 'Required' })
+
+    // A browser takes the focus from a button that gets disabled.
+    button.focus()
+    form.dispatchEvent(new Event('submit', { cancelable: true }))
+    button.blur()
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(document.activeElement).toBe(field(form, 'email'))
+
+    form.dispatchEvent(new Event('submit', { cancelable: true }))
+    element(form, 'a').focus()
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(document.activeElement).toBe(field(form, 'email'))
+  })
+
+  it('stops at a field that passes the focus on to its widget', async () => {
+    const form = mountForm()
+    form.insertAdjacentHTML('beforeend', '<span id="widget" tabindex="0"></span>')
+    const widget = element(form, '#widget')
+    field(form, 'name').addEventListener('focus', () => widget.focus())
+    FetchIt.create(config())
+    refuse({ name: 'Too short', email: 'Required' })
+
+    await submit(form)
+
+    expect(document.activeElement).toBe(widget)
+  })
+
+  it.each(['topics', 'topics[]'])('links and clears every field of a group with its error at %s', async name => {
+    document.body.innerHTML = `
+      <form data-fetchit="${action}">
+        <input type="checkbox" name="topics[]" value="a">
+        <input type="checkbox" name="topics[]" value="b">
+        <span data-error="${name}" id="topics-error"></span>
+        <div data-custom="${name}"></div>
+      </form>`
+    const form = document.querySelector('form') as HTMLFormElement
+    const links = () => Array.from(form.querySelectorAll('input'), input => input.getAttribute('aria-describedby'))
+    const custom = element(form, '[data-custom]')
+    FetchIt.create(config())
+    refuse({ topics: 'Pick a topic' })
+
+    await submit(form)
+    expect(links()).toEqual(['topics-error', 'topics-error'])
+    expect(custom.classList.contains('has-error')).toBe(true)
+
+    element(form, 'input').dispatchEvent(new Event('change', { bubbles: true }))
+    expect(links()).toEqual([null, null])
+    expect(element(form, '[data-error]').textContent).toBe('')
+    expect(custom.classList.contains('has-error')).toBe(false)
+
+    await submit(form)
+    respond({ success: true, message: 'Thanks', data: [] })
+    await submit(form)
+    expect(links()).toEqual([null, null])
+    expect(element(form, '[data-error]').textContent).toBe('')
+  })
+
+  it('keeps a link to the error that the site wrote itself', async () => {
+    const form = mountForm()
+    element(form, '[data-error="email"]').id = 'email-error'
+    field(form, 'email').setAttribute('aria-describedby', 'email-error')
+    FetchIt.create(config())
+    refuse({ email: 'Required' })
+
+    await submit(form)
+    field(form, 'email').dispatchEvent(new Event('input', { bubbles: true }))
+
+    expect(field(form, 'email').getAttribute('aria-describedby')).toBe('email-error')
   })
 
   it('links a field to its error while it has one and keeps the other ids', async () => {
@@ -971,8 +1052,10 @@ describe('accessibility of errors', () => {
 
     const other = mountForm()
     element(other, '[data-success]').setAttribute('role', 'note')
+    element(other, '[data-validation-error]').setAttribute('role', 'note')
     FetchIt.create(config())
     expect(element(other, '[data-success]').getAttribute('role')).toBe('note')
+    expect(element(other, '[data-validation-error]').getAttribute('role')).toBe('note')
   })
 })
 

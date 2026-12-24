@@ -1411,9 +1411,10 @@
 			return !sameDocument;
 		}
 		/**
-		* Announce the messages of the form to screen readers: a role for the
-		* elements that have none of their own. Set at the start, as a live region
-		* has to be there before its text.
+		* Give the messages of the form a role for screen readers, unless they
+		* have one of their own. A message hidden with display: none becomes a live
+		* region only together with its text: an alert is usually announced then, a
+		* status not always.
 		*/
 		setMessageRoles() {
 			this.form.querySelectorAll("[data-success]:not([role])").forEach((element) => element.setAttribute("role", "status"));
@@ -1422,16 +1423,17 @@
 		/**
 		* Focus the first invalid field that takes the focus: a hidden one does
 		* not (config.focusError; a config without it, from a page cached by an
-		* earlier version, has it on). A visitor who went elsewhere since the
-		* submission, or a dialog with the message, keeps the focus; focused is
-		* the element that had it then.
+		* earlier version, has it on). Focus that left the form since the
+		* submission stays: the visitor went elsewhere, or a dialog with the
+		* message took it. focused is the element that had it at the submission.
 		*/
 		focusFirstError(focused) {
 			const active = document.activeElement;
 			if (this.config.focusError === false || active && active !== focused && active !== document.body && !this.form.contains(active)) return;
 			this.elements.filter((field) => field.getAttribute("aria-invalid") === "true").some((field) => {
+				const before = document.activeElement;
 				field.focus();
-				return document.activeElement === field;
+				return document.activeElement === field || document.activeElement !== before;
 			});
 		}
 		clearErrors() {
@@ -1445,7 +1447,7 @@
 			});
 			const errors = this.getErrors(name);
 			errors.forEach((error) => {
-				fields.forEach((field) => FetchIt.describe(field, error.id, false));
+				fields.forEach((field) => FetchIt.unlink(field, error.id));
 				error.style.display = "none";
 				error.innerHTML = "";
 			});
@@ -1470,7 +1472,7 @@
 				error.style.display = "";
 				error.textContent = safeMessage;
 				error.id || (error.id = FetchIt.newErrorId());
-				fields.forEach((field) => FetchIt.describe(field, error.id, true));
+				fields.forEach((field) => FetchIt.link(field, error.id));
 			});
 		}
 		clearFormMessages() {
@@ -1510,12 +1512,13 @@
 		}
 		getErrors(name) {
 			if (!name) return [];
-			const value = FetchIt.escapeAttribute(name);
+			const value = FetchIt.escapeAttribute(name.replace(/\[\]$/, ""));
 			return Array.from(this.form.querySelectorAll(`[data-error="${value}"], [data-error="${value}[]"]`));
 		}
 		getCustomErrors(name) {
 			if (!name) return [];
-			return Array.from(this.form.querySelectorAll(`[data-custom="${FetchIt.escapeAttribute(name)}"]`));
+			const value = FetchIt.escapeAttribute(name.replace(/\[\]$/, ""));
+			return Array.from(this.form.querySelectorAll(`[data-custom="${value}"], [data-custom="${value}[]"]`));
 		}
 		get elements() {
 			return Array.from(this.form.elements);
@@ -1551,17 +1554,33 @@
 			return id;
 		}
 		/**
-		* Add an id to aria-describedby of a field or take it out; the other ids
-		* there, a hint of the field for example, stay.
+		* Link a field to its error through aria-describedby; the other ids there,
+		* a hint of the field for example, stay.
 		*/
-		static describe(field, id, on) {
-			var _field$getAttribute;
-			const before = ((_field$getAttribute = field.getAttribute("aria-describedby")) !== null && _field$getAttribute !== void 0 ? _field$getAttribute : "").split(/\s+/).filter(Boolean);
-			const ids = before.filter((other) => other !== id);
-			if (on) ids.push(id);
-			else if (ids.length === before.length) return;
+		static link(field, id) {
+			const ids = FetchIt.describedBy(field);
+			if (!ids.includes(id)) {
+				var _FetchIt$links$get;
+				field.setAttribute("aria-describedby", [...ids, id].join(" "));
+				FetchIt.links.set(field, [...(_FetchIt$links$get = FetchIt.links.get(field)) !== null && _FetchIt$links$get !== void 0 ? _FetchIt$links$get : [], id]);
+			}
+		}
+		/**
+		* Take a link made by link() away. One the site wrote itself stays: a site
+		* that shows its errors on its own would not get it back.
+		*/
+		static unlink(field, id) {
+			var _FetchIt$links$get2;
+			const links = (_FetchIt$links$get2 = FetchIt.links.get(field)) !== null && _FetchIt$links$get2 !== void 0 ? _FetchIt$links$get2 : [];
+			if (!links.includes(id)) return;
+			FetchIt.links.set(field, links.filter((other) => other !== id));
+			const ids = FetchIt.describedBy(field).filter((other) => other !== id);
 			if (ids.length) field.setAttribute("aria-describedby", ids.join(" "));
 			else field.removeAttribute("aria-describedby");
+		}
+		static describedBy(field) {
+			var _field$getAttribute;
+			return ((_field$getAttribute = field.getAttribute("aria-describedby")) !== null && _field$getAttribute !== void 0 ? _field$getAttribute : "").split(/\s+/).filter(Boolean);
 		}
 		/**
 		* Call a FetchIt.Message hook. A broken notifier is logged; it must not
@@ -1712,6 +1731,7 @@
 	_defineProperty(FetchIt, "tokenField", "fetchit_token");
 	_defineProperty(FetchIt, "powField", "fetchit_pow");
 	_defineProperty(FetchIt, "lastErrorId", 0);
+	_defineProperty(FetchIt, "links", /* @__PURE__ */ new WeakMap());
 	_defineProperty(FetchIt, "events", {
 		before: "fetchit:before",
 		success: "fetchit:success",

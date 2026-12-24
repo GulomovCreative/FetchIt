@@ -29,7 +29,7 @@ interface FetchItConfig extends FetchItObserveOptions {
   formState?: boolean | undefined;
   /** aria-busy="true" on the form while it is sent (&ariaBusy); on unless false */
   ariaBusy?: boolean | undefined;
-  /** Focus the first invalid field after a refusal (&focusError); on unless false */
+  /** Focus the first invalid field after an answer with errors of fields (&focusError); on unless false */
   focusError?: boolean | undefined;
   /**
    * Shown when the form could not be sent: a network error, an answer that

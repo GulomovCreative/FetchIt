@@ -87,7 +87,7 @@ The chunk `myForm.tpl`, a plain form with the attributes of FetchIt:
   <span data-error="email">[[+fi.error.email]]</span>
   <button type="submit">Send</button>
 
-  <div role="status" data-success style="display: [[+fi.success:is=`1`:then=``:else=`none`]]">[[+fi.successMessage]]</div>
+  <div role="alert" data-success style="display: [[+fi.success:is=`1`:then=``:else=`none`]]">[[+fi.successMessage]]</div>
   <div role="alert" data-validation-error style="display: [[+fi.validation_error:is=`1`:then=``:else=`none`]]">[[+fi.validation_error_message]]</div>
 </form>
 ```
@@ -360,9 +360,10 @@ The style relies on `data-fetchit-state`: with `&formState=0` the bar stays hidd
 
 When the server returns errors of fields, the script tells users of screen readers about them:
 
-- The focus goes to the first field with an error. It stays where it is when the visitor has moved it out of the form meanwhile (or your notification took it), and when a `fetchit:error` listener cancels the event. `&focusError=0` turns this off for a form, for a site that manages the focus itself.
-- The field gets the id of its `data-error` element in `aria-describedby`; an element without an id gets one. The other ids in the attribute stay. The link is removed together with the error.
-- `data-validation-error` gets `role="alert"` and `data-success` gets `role="status"`, unless the element has a role of its own.
+- The focus goes to the first field with an error that can take it: a hidden one is skipped. It stays where it is when the visitor has moved it out of the form meanwhile (or your notification took it), and when a listener cancels `fetchit:after` or `fetchit:error`. `&focusError=0` turns this off for a form, for a site that manages the focus itself.
+- The field gets the id of its `data-error` element in `aria-describedby`; an element without an id gets one. The link is removed together with the error; the ids you wrote there yourself stay.
+
+When the form starts, `data-validation-error` also gets `role="alert"` and `data-success` gets `role="status"`, unless the element has a role of its own. Some screen readers do not announce a `status` that was hidden until then; with `role="alert"`, as in the example chunk, a success is announced more reliably.
 
 ## TypeScript
 
@@ -433,6 +434,7 @@ What may affect your code:
 - the processing snippet gets only the form sent in `fields`: `$_POST` and the files from `$_FILES`; no GET values and no cookies;
 - `fetchit:success` can be cancelled: `event.preventDefault()` keeps the fields filled;
 - sending again while a request is running is ignored;
+- after a submission with errors the focus moves to the first invalid field; `&focusError=0` turns it off (see [Accessibility of errors](#accessibility-of-errors));
 - `method` and `data-fetchit` now come last among the attributes of the form tag.
 
 The full list of changes is in the [changelog](core/components/fetchit/docs/changelog.txt).
