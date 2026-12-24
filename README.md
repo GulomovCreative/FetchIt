@@ -264,7 +264,7 @@ Before FetchIt 4 the setting loaded the Notyf library. It is gone: styles for `.
 
 ## Events and JavaScript
 
-The events are dispatched on the form and bubble: listen on the form, on an element around it, or on `document` for all the forms of the page. The events of a form already taken off the page (a closed modal) reach `document` too. Their `event.detail` holds the form (`form`), its data (`formData`) and the FetchIt instance (`fetchit`), and from `fetchit:after` on the answer of the server (`response`). A `fetchit:error` without an answer has the cause (`error`); `fetchit:reset` has only `form` and `fetchit`.
+The events are dispatched on the form and bubble: listen on the form, on an element around it, or on `document` for all the forms of the page. When the answer comes after the form was taken off the page (a modal removed on closing), its events reach `document` too. The `event.detail` of an event holds the form (`form`), its data (`formData`) and the FetchIt instance (`fetchit`), and from `fetchit:after` on the answer of the server (`response`). A `fetchit:error` without an answer has the cause (`error`); `fetchit:reset` has only `form` and `fetchit`.
 
 | Event | When | Cancelling it (`event.preventDefault()`) |
 |---|---|---|
@@ -285,13 +285,13 @@ document.addEventListener('fetchit:success', ({ detail }) => {
   gtag('event', 'form_submit', { form_id: detail.form.id })
 })
 
-// One form only
+// One form only, already on the page
 document.querySelector('#callback').addEventListener('fetchit:success', ({ detail }) => {
   console.log(detail.response.message)
 })
 ```
 
-In Alpine and Vue the listener can go right into the markup: `<form @fetchit:success="open = false">`.
+In Alpine and Vue the listener can go right into the markup: `<form @fetchit:success="open = false">`. For a form loaded later, listen on `document` and take the form from `detail.form`: `event.target` may be another node. `stopPropagation()` on the form or an element around it keeps the event from `document`.
 
 `FetchIt.Message` takes the hooks `before`, `after(message)`, `success(message)`, `error(message)` and `reset`. They run before the event of the same moment (except `reset`, which runs after `fetchit:reset`), so cancelling the event does not undo them:
 
