@@ -192,6 +192,72 @@ describe('FetchIt.create', () => {
   })
 })
 
+describe('the button that sent the form', () => {
+  function mountButtons() {
+    document.body.innerHTML = `
+      <form data-fetchit="${action}">
+        <button name="do" value="save">Save</button>
+        <button name="do" value="draft">Draft</button>
+        <button>Send</button>
+        <input name="email" value="ann@example.com">
+      </form>`
+    const form = document.querySelector('form') as HTMLFormElement
+    const [save, draft, send] = Array.from(form.querySelectorAll('button')) as [HTMLButtonElement, HTMLButtonElement, HTMLButtonElement]
+    return { form, save, draft, send }
+  }
+
+  async function sentWith(form: HTMLFormElement, submitter?: HTMLButtonElement) {
+    FetchIt.create(config())
+    const fetch = respond({ success: true, message: '', data: [] })
+    form.requestSubmit(submitter)
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled())
+    return Array.from((fetch.mock.calls[0]![1]!.body as FormData).entries()).filter(([name]) => name !== 'pageId')
+  }
+
+  // FormData of a browser that ignores the second argument.
+  const Native = window.FormData
+  class OldFormData extends Native {
+    constructor (form?: HTMLFormElement) {
+      super(form)
+    }
+  }
+
+  it('is in the data, in its place in the form', async () => {
+    const { form, draft } = mountButtons()
+
+    expect(await sentWith(form, draft)).toEqual([['do', 'draft'], ['email', 'ann@example.com']])
+  })
+
+  it('is in the data where FormData takes no submitter', async () => {
+    vi.stubGlobal('FormData', OldFormData)
+    const { form, draft } = mountButtons()
+
+    expect(await sentWith(form, draft)).toEqual([['email', 'ann@example.com'], ['do', 'draft']])
+  })
+
+  it.each([['FormData', Native], ['an old FormData', OldFormData]])('adds nothing without a name, a button or when disabled, with %s', async (_, Class) => {
+    vi.stubGlobal('FormData', Class)
+    const plain = [['email', 'ann@example.com']]
+
+    const unnamed = mountButtons()
+    expect(await sentWith(unnamed.form, unnamed.send)).toEqual(plain)
+
+    expect(await sentWith(mountButtons().form)).toEqual(plain)
+
+    // A script of the site that disables the button against double clicks.
+    const disabled = mountButtons()
+    disabled.form.addEventListener('submit', () => { disabled.save.disabled = true })
+    expect(await sentWith(disabled.form, disabled.save)).toEqual(plain)
+  })
+
+  it('does not keep the form from being sent when a script took it out', async () => {
+    const { form, save } = mountButtons()
+    form.addEventListener('submit', () => save.remove())
+
+    expect(await sentWith(form, save)).toEqual([['email', 'ann@example.com']])
+  })
+})
+
 // A form as the snippet outputs it: the config in data-fetchit-config.
 function configuredForm(overrides: Partial<Config> = {}) {
   const host = document.createElement('div')
