@@ -567,7 +567,7 @@ class FetchIt
         $post = $_POST;
         $refused = $this->guard()->check($action, $post);
         if ($refused === null) {
-            $this->process($action, $post);
+            $this->process($action, array_merge($_FILES, $post));
 
             return;
         }

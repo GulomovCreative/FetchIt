@@ -32,6 +32,7 @@ class GuardTest extends TestCase
         $this->fetchit = $this->fetchit();
         $_POST = [];
         $_REQUEST = [];
+        $_FILES = [];
         $handled = new ReflectionProperty(FetchIt::class, 'handled');
         if (PHP_VERSION_ID < 80100) {
             $handled->setAccessible(true);
@@ -47,6 +48,7 @@ class GuardTest extends TestCase
         $this->modx->removeCache();
         $_POST = [];
         $_REQUEST = [];
+        $_FILES = [];
         $_SERVER = $this->server;
     }
 
@@ -594,6 +596,19 @@ class GuardTest extends TestCase
 
         $this->assertSame(['email' => 'a@b.c'], $snippet->received['fields']);
         $this->assertSame(['email' => 'a@b.c'], $_POST);
+    }
+
+    public function testPagePostPassesTheFilesLikeASubmissionOfTheScript()
+    {
+        $snippet = $this->handler();
+        $file = ['name' => 'cv.pdf', 'type' => '', 'tmp_name' => '/tmp/x', 'error' => 0, 'size' => 1];
+        $_FILES = ['attachment' => $file];
+        $_POST = [FetchItGuard::TOKEN => $this->token(), 'email' => 'a@b.c'];
+        $this->now += 10;
+
+        $this->fetchit->processPage(self::ACTION, []);
+
+        $this->assertSame(['attachment' => $file, 'email' => 'a@b.c'], $snippet->received['fields']);
     }
 
     public function testPagePostOfAnotherFormOnlyRunsThePreHooks()
