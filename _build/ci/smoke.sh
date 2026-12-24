@@ -29,6 +29,8 @@ fixtures="${2:?fixtures JSON is required}"
 modx="$(jq -r '.modx' <<< "$fixtures")"
 custom="$(jq -r '.custom' <<< "$fixtures")"
 unpublished="$(jq -r '.unpublished' <<< "$fixtures")"
+shop="$(jq -r '.shop' <<< "$fixtures")"
+closed="$(jq -r '.closed' <<< "$fixtures")"
 api="$(jq -r '.api' <<< "$fixtures")"
 probe="$(jq -r '.probe' <<< "$fixtures")"
 formit="$(jq -r '.formit // empty' <<< "$fixtures")"
@@ -95,6 +97,21 @@ response="$(submit "$action" -F email=ann@example.com -F "pageId=$custom")"
 check "the form is processed on its page" json ".data.page == $custom" "$response"
 response="$(submit "$action" -F email=ann@example.com -F "pageId=$unpublished")"
 check "a page the visitor may not open is not used" json '.success == true and .data.page == 0' "$response"
+
+echo "# Pages of other contexts (open: id $shop, closed: id $closed)"
+action="$(open_page "$shop&fetchit_ctx=shop")"
+check "the page of the open context has the form" grep -q "&quot;pageId&quot;:${shop}[,}&]" "$jar.html"
+response="$(submit "$action" -F email=ann@example.com -F "pageId=$shop")"
+check "the form is processed on its page in its context" json ".data.page == $shop and .data.context == \"shop\" and .data.setting == \"shop\"" "$response"
+if json '.data.session' "$response" > /dev/null; then
+    response="$(submit "$action" -F email=ann@example.com -F "pageId=$closed")"
+    check "a page of a closed context is not used" json '.success == true and .data.page == 0 and .data.context == "web" and .data.setting == null' "$response"
+else
+    # MODX checks no permissions without a session: anyone may open the page.
+    echo "# No session, the check of the closed context is skipped"
+fi
+response="$(submit "$action" -F email=ann@example.com -F "pageId=$custom")"
+check "a form of the context web is sent after that" json ".success == true and .data.page == $custom and .data.context == \"web\" and .data.setting == null" "$response"
 
 echo "# A form loaded into another page (fragment $fragment, host $host)"
 action="$(open_page "$fragment")"

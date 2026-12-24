@@ -29,13 +29,18 @@ $modx->setLogTarget('ECHO');
 function modx_class($name)
 {
     $modern = [
+        'modAccessContext' => 'MODX\Revolution\modAccessContext',
+        'modAccessPolicy' => 'MODX\Revolution\modAccessPolicy',
         'modChunk' => 'MODX\Revolution\modChunk',
+        'modContext' => 'MODX\Revolution\modContext',
+        'modContextSetting' => 'MODX\Revolution\modContextSetting',
         'modPlugin' => 'MODX\Revolution\modPlugin',
         'modPluginEvent' => 'MODX\Revolution\modPluginEvent',
         'modResource' => 'MODX\Revolution\modResource',
         'modSnippet' => 'MODX\Revolution\modSnippet',
         'modSystemSetting' => 'MODX\Revolution\modSystemSetting',
         'modTransportPackage' => 'MODX\Revolution\Transport\modTransportPackage',
+        'modUserGroup' => 'MODX\Revolution\modUserGroup',
     ];
     $legacy = [
         'modTransportPackage' => 'transport.modTransportPackage',
