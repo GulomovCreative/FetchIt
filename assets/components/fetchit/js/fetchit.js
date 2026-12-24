@@ -701,6 +701,16 @@
 		}
 	};
 	/**
+	* The data is over config.maxSize or a file is over config.maxFileSize: the
+	* form is not sent.
+	*/
+	var TooLargeError = class extends Error {
+		constructor() {
+			super("FetchIt: the data is over the limits of the server; the form is not sent");
+			this.name = "TooLargeError";
+		}
+	};
+	/**
 	* A request that brought no answer: fetch() or upload() rejected, or the
 	* connection dropped while the body was read (error), or the timeout ran out (a
 	* TimeoutError). The attempt may be retried.
@@ -826,6 +836,10 @@
 					formData,
 					fetchit: this
 				})) return;
+				if (this.isTooLarge(formData)) {
+					this.failRequest(new TooLargeError(), formData);
+					return;
+				}
 				this.pending = true;
 				this.disableFields();
 				this.showSubmissionState("sending");
@@ -969,15 +983,15 @@
 		/**
 		* The request failed (network error), the body was not a FetchIt answer
 		* (a PHP error page, HTML after a redirect, JSON from a firewall),
-		* handling the answer threw, or the captcha gave no answer to send: tell
-		* the visitor instead of failing silently. An HTTP error status with a
+		* handling the answer threw, the captcha gave no answer to send, or the
+		* data is too large to send: tell the visitor instead of failing silently. An HTTP error status with a
 		* FetchIt answer goes the normal way.
 		*/
 		failRequest(error, formData) {
 			if (this.destroyed) return;
 			this.showSubmissionState("error");
 			console.error(error);
-			const message = error instanceof CaptchaError && this.config.captchaErrorMessage || error instanceof TimeoutError && this.config.timeoutMessage || this.config.requestErrorMessage || FetchIt.defaultRequestErrorMessage;
+			const message = error instanceof CaptchaError && this.config.captchaErrorMessage || error instanceof TimeoutError && this.config.timeoutMessage || error instanceof TooLargeError && this.config.tooLargeMessage || this.config.requestErrorMessage || FetchIt.defaultRequestErrorMessage;
 			FetchIt.notify("error", message);
 			if (!dispatch("fetchit:error", {
 				form: this.form,
@@ -987,6 +1001,24 @@
 				fetchit: this
 			})) return;
 			this.setFormMessage("validation", message);
+		}
+		/**
+		* Whether the server would refuse the data for its size: all of it
+		* against config.maxSize, each file against config.maxFileSize. Only the
+		* values count, a little less than the request, so nothing the server
+		* takes is stopped here.
+		*/
+		isTooLarge(formData) {
+			const maxSize = this.config.maxSize || 1e400;
+			const maxFileSize = this.config.maxFileSize || 1e400;
+			let total = 0;
+			let fileTooLarge = false;
+			formData.forEach((value) => {
+				const size = typeof value === "string" ? new Blob([value]).size : value.size;
+				total += size;
+				fileTooLarge || (fileTooLarge = typeof value !== "string" && size > maxFileSize);
+			});
+			return fileTooLarge || total > maxSize;
 		}
 		/**
 		* Send the form and read the answer: the token exchange and the

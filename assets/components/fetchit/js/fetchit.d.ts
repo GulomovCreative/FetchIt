@@ -47,6 +47,12 @@ interface FetchItConfig extends FetchItObserveOptions {
   retries?: number | undefined;
   /** Shown when the last attempt ran out of time: the form may have been processed */
   timeoutMessage?: string | undefined;
+  /** Bytes the server takes in one submission (post_max_size); 0 or none for no check before sending */
+  maxSize?: number | undefined;
+  /** Bytes the server takes in one file (upload_max_filesize); 0 or none for no check before sending */
+  maxFileSize?: number | undefined;
+  /** Shown when the data is over maxSize or a file is over maxFileSize: the form is not sent */
+  tooLargeMessage?: string | undefined;
   /**
    * Bits of the proof of work from fetchit.protection.pow, capped by the
    * server (FetchItGuard::MAX_POW); 0 or none for no proof of work. A
@@ -180,7 +186,8 @@ interface FetchItSuccessDetail extends FetchItAfterDetail {
  * Cancelling it keeps the field errors and the [data-validation-error]
  * message off the form. response is null when no usable FetchIt answer came
  * (a network error, an answer that is not FetchIt's, a captcha without an
- * answer); error then tells why.
+ * answer, data too large to send); error then tells why: its name is
+ * 'TooLargeError' for the data.
  */
 interface FetchItErrorDetail extends FetchItBeforeDetail {
   response: FetchItResponse | null;

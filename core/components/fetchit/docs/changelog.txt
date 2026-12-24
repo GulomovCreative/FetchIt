@@ -50,6 +50,10 @@ FetchIt 4 replaces both with one package and installs over either of them.
   a form with files is sent, for a progress bar. Such a form is now sent
   through `XMLHttpRequest`, as `fetch()` does not report the upload; forms
   without files still go through `fetch()`.
+- The size of the data is checked before it is sent: all of it against
+  `post_max_size` and each file against `upload_max_filesize` of PHP. Over
+  either, the visitor reads at once that the data is too large
+  (`fetchit_err_too_large`), without waiting for the upload.
 
 ### Changed
 

@@ -179,7 +179,7 @@ document.addEventListener(FetchIt.events.retry, event => {
   }
 })
 
-const retrying: FetchItConfig = { action: 'a', actionUrl: '/action.php', pageId: 1, timeout: 10, retries: 2, timeoutMessage: 'Late' }
+const retrying: FetchItConfig = { action: 'a', actionUrl: '/action.php', pageId: 1, timeout: 10, retries: 2, timeoutMessage: 'Late', maxSize: 8388608, maxFileSize: 2097152, tooLargeMessage: 'Too large' }
 console.log(retrying)
 
 export type DetailChecks = [
