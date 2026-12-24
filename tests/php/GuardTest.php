@@ -515,10 +515,11 @@ class GuardTest extends TestCase
         }
         $this->modx->options['fetchit.protection.store'] = $store;
         $this->modx->options['fetchit.protection.rate_limit'] = 0;
-        $this->now = strtotime('2026-01-10 12:00:00');
+        // mark() prunes at random against the real clock, so the days are relative to it.
+        $this->now = strtotime('yesterday 12:00');
 
         $this->submit();
-        $this->now = strtotime('2026-01-11 12:00:00');
+        $this->now = strtotime('today 12:00');
         $this->submit();
         $this->submit();
         $this->submit([], 10, 'not a token');
@@ -536,10 +537,13 @@ class GuardTest extends TestCase
         $this->submit();
 
         $tallies = $this->guard()->tallies();
-        $this->assertSame(['2026-01-11', '2026-01-10', '2026-01-09', '2026-01-08', '2026-01-07', '2026-01-06', '2026-01-05'], array_keys($tallies));
-        $this->assertEquals(['accepted' => 2, 'token' => 1, 'too_fast' => 1, 'trap' => 1, 'pow' => 1, 'plugin' => 2, 'rate' => 1], $tallies['2026-01-11']);
-        $this->assertSame(['accepted' => 1], $tallies['2026-01-10']);
-        $this->assertSame([], $tallies['2026-01-09']);
+        $days = array_map(function ($ago) {
+            return date('Y-m-d', strtotime("today -{$ago} days"));
+        }, range(0, 6));
+        $this->assertSame($days, array_keys($tallies));
+        $this->assertEquals(['accepted' => 2, 'token' => 1, 'too_fast' => 1, 'trap' => 1, 'pow' => 1, 'plugin' => 2, 'rate' => 1], $tallies[$days[0]]);
+        $this->assertSame(['accepted' => 1], $tallies[$days[1]]);
+        $this->assertSame([], $tallies[$days[2]]);
     }
 
     public function testExchangesAndAProtectionTurnedOffAreNotTallied()
