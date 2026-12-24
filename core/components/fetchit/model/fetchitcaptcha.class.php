@@ -2,8 +2,8 @@
 
 /**
  * Server-side check of an external captcha: Cloudflare Turnstile, Google
- * reCAPTCHA v3 or Yandex SmartCaptcha, chosen with fetchit.captcha and the
- * keys fetchit.captcha.site_key and fetchit.captcha.secret_key.
+ * reCAPTCHA v3, Yandex SmartCaptcha or hCaptcha, chosen with fetchit.captcha
+ * and the keys fetchit.captcha.site_key and fetchit.captcha.secret_key.
  *
  * FetchIt's script gets the answer from the provider's script and sends it in
  * the provider's usual field; verify() sends it to the provider. When the
@@ -41,6 +41,15 @@ class FetchItCaptcha
             'ip' => 'ip',
             'script' => 'https://smartcaptcha.yandexcloud.net/captcha.js?render=onload',
         ],
+        'hcaptcha' => [
+            'field' => 'h-captcha-response',
+            'url' => 'https://api.hcaptcha.com/siteverify',
+            'answer' => 'response',
+            'ip' => 'remoteip',
+            // Without recaptchacompat=off hCaptcha takes the place of
+            // window.grecaptcha and adds a g-recaptcha-response field.
+            'script' => 'https://js.hcaptcha.com/1/api.js?render=explicit&recaptchacompat=off',
+        ],
     ];
 
     /** The reCAPTCHA v3 action FetchIt's script asks for */
@@ -49,8 +58,18 @@ class FetchItCaptcha
     /** The minimum reCAPTCHA score when fetchit.captcha.min_score is not usable */
     const MIN_SCORE = 0.5;
 
-    /** Error codes of Turnstile and reCAPTCHA that mean a wrong secret key */
-    const SECRET_ERRORS = ['missing-input-secret', 'invalid-input-secret'];
+    /**
+     * Error codes of Turnstile, reCAPTCHA and hCaptcha that mean a wrong
+     * secret key; the last three are hCaptcha's, for a key of another site
+     * key or a test key used with a real one
+     */
+    const SECRET_ERRORS = [
+        'missing-input-secret',
+        'invalid-input-secret',
+        'sitekey-secret-mismatch',
+        'not-using-dummy-secret',
+        'not-using-dummy-passcode',
+    ];
 
     /** @var modX */
     protected $modx;
@@ -193,6 +212,7 @@ class FetchItCaptcha
         switch ($provider) {
             case 'turnstile':
             case 'recaptcha':
+            case 'hcaptcha':
                 $codes = isset($result['error-codes']) && is_array($result['error-codes']) ? $result['error-codes'] : [];
                 if (array_intersect($codes, self::SECRET_ERRORS)) {
                     return $this->unavailable("{$provider} does not accept fetchit.captcha.secret_key: " . json_encode($codes));
@@ -200,7 +220,7 @@ class FetchItCaptcha
                 if (empty($result['success'])) {
                     return $this->refused("{$provider} refused: " . json_encode($codes));
                 }
-                if ($provider === 'turnstile') {
+                if ($provider !== 'recaptcha') {
                     return null;
                 }
                 $minScore = $this->minScore();

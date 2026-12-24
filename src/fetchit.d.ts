@@ -75,7 +75,7 @@ interface FetchItConfig extends FetchItObserveOptions {
 }
 
 interface FetchItCaptchaConfig {
-  provider: 'turnstile' | 'recaptcha' | 'smartcaptcha';
+  provider: 'turnstile' | 'recaptcha' | 'smartcaptcha' | 'hcaptcha';
   siteKey: string;
 }
 

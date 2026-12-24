@@ -2076,7 +2076,7 @@ describe('proof of work', () => {
   })
 })
 
-function captchaConfig(provider: 'turnstile' | 'recaptcha' | 'smartcaptcha') {
+function captchaConfig(provider: 'turnstile' | 'recaptcha' | 'smartcaptcha' | 'hcaptcha') {
   return config({ captcha: { provider, siteKey: 'site-key' }, captchaErrorMessage: 'The check could not be completed' })
 }
 
@@ -2103,6 +2103,16 @@ function fakeSmartCaptcha() {
   }
 }
 
+function fakeHcaptcha(execute: () => Promise<{ response: string }> = async () => ({ response: 'executed-answer' })) {
+  return {
+    render: vi.fn((_element: HTMLElement, _options: { sitekey: string }) => 'widget-1'),
+    getResponse: vi.fn(() => ''),
+    execute: vi.fn(execute),
+    reset: vi.fn(),
+    remove: vi.fn(),
+  }
+}
+
 function sendsAgain(form: HTMLFormElement) {
   expect(field(form, 'email').hasAttribute('disabled')).toBe(false)
 }
@@ -2112,6 +2122,7 @@ describe('captchas', () => {
     delete window.turnstile
     delete window.smartCaptcha
     delete window.grecaptcha
+    delete window.hcaptcha
   })
 
   it('reCAPTCHA v3: asks for an answer with the action the server expects', async () => {
@@ -2367,6 +2378,59 @@ describe('captchas', () => {
     sendsAgain(form)
   })
 
+  it('hCaptcha: renders a widget in the form, sends its answer and resets it', async () => {
+    const hcaptcha = fakeHcaptcha()
+    hcaptcha.getResponse.mockReturnValue('ticked-answer')
+    window.hcaptcha = hcaptcha
+    const form = mountProtectedForm()
+    FetchIt.create(captchaConfig('hcaptcha'))
+    await vi.waitFor(() => expect(hcaptcha.render).toHaveBeenCalled())
+    const fetch = answerWithToken({ success: true, message: 'Sent', data: [] }, null)
+    vi.stubGlobal('fetch', fetch)
+
+    await submit(form)
+    await vi.waitFor(() => expect(hcaptcha.reset).toHaveBeenCalledWith('widget-1'))
+
+    const [widget, options] = hcaptcha.render.mock.calls[0]!
+    expect(form.contains(widget)).toBe(true)
+    expect(options.sitekey).toBe('site-key')
+    expect(hcaptcha.render).toHaveBeenCalledTimes(1)
+    expect(hcaptcha.execute).not.toHaveBeenCalled()
+    expect((fetch.mock.calls[0]![1]!.body as FormData).get('h-captcha-response')).toBe('ticked-answer')
+  })
+
+  it('hCaptcha: starts the check at the submission when the widget was not ticked', async () => {
+    const hcaptcha = fakeHcaptcha()
+    window.hcaptcha = hcaptcha
+    const form = mountProtectedForm()
+    FetchIt.create(captchaConfig('hcaptcha'))
+    const fetch = answerWithToken({ success: true, message: 'Sent', data: [] }, null)
+    vi.stubGlobal('fetch', fetch)
+
+    await submit(form)
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled())
+
+    expect(hcaptcha.execute).toHaveBeenCalledWith('widget-1', { async: true })
+    expect((fetch.mock.calls[0]![1]!.body as FormData).get('h-captcha-response')).toBe('executed-answer')
+  })
+
+  it('hCaptcha: closing the check gives the form back', async () => {
+    const hcaptcha = fakeHcaptcha(() => Promise.reject('challenge-closed'))
+    window.hcaptcha = hcaptcha
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const form = mountProtectedForm()
+    FetchIt.create(captchaConfig('hcaptcha'))
+    const fetch = answerWithToken({ success: true, message: 'Sent', data: [] }, null)
+    vi.stubGlobal('fetch', fetch)
+
+    await submit(form)
+    await vi.waitFor(() => expect(element(form, '[data-validation-error]').textContent).toBe('The check could not be completed'))
+
+    expect(fetch).not.toHaveBeenCalled()
+    expect(String(vi.mocked(console.error).mock.calls[0]![0])).toContain('challenge-closed')
+    sendsAgain(form)
+  })
+
   it('warns when the server asks for a captcha the page does not have', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const form = mountProtectedForm()
@@ -2410,6 +2474,7 @@ describe('destroying a captcha', () => {
     delete window.turnstile
     delete window.smartCaptcha
     delete window.grecaptcha
+    delete window.hcaptcha
   })
 
   it('removes the Turnstile widget', async () => {
@@ -2458,6 +2523,39 @@ describe('destroying a captcha', () => {
     await new Promise(resolve => setTimeout(resolve, 250))
 
     expect(smartCaptcha.render).not.toHaveBeenCalled()
+  })
+
+  it('removes the hCaptcha widget and ends a submission waiting for it quietly', async () => {
+    const hcaptcha = fakeHcaptcha(() => new Promise(() => {}))
+    window.hcaptcha = hcaptcha
+    const form = mountForm()
+    FetchIt.create(captchaConfig('hcaptcha'))
+    const busy = instance(form)!
+    const errors = vi.fn()
+    on('fetchit:error', errors)
+    const fetch = respond({ success: true, message: 'Thanks', data: [] })
+
+    form.dispatchEvent(new Event('submit', { cancelable: true }))
+    await vi.waitFor(() => expect(hcaptcha.execute).toHaveBeenCalled())
+    busy.destroy()
+    await vi.waitFor(() => expect(busy.pending).toBe(false))
+
+    expect(hcaptcha.remove).toHaveBeenCalledWith('widget-1')
+    expect(form.querySelector('.fetchit-captcha')).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
+    expect(errors).not.toHaveBeenCalled()
+  })
+
+  it('renders no hCaptcha widget when its script comes after', async () => {
+    const form = mountForm()
+    FetchIt.create(captchaConfig('hcaptcha'))
+    instance(form)!.captcha!.destroy()
+
+    const hcaptcha = fakeHcaptcha()
+    window.hcaptcha = hcaptcha
+    await new Promise(resolve => setTimeout(resolve, 250))
+
+    expect(hcaptcha.render).not.toHaveBeenCalled()
   })
 
   it('ends a submission waiting for SmartCaptcha quietly', async () => {
@@ -3545,6 +3643,7 @@ describe('timeout and retries', () => {
       expect(keyOf(fetch.mock.calls[2])).toBe(keyOf(fetch.mock.calls[0]))
     } finally {
       delete window.grecaptcha
+    delete window.hcaptcha
     }
   })
 
@@ -3635,6 +3734,7 @@ describe('timeout and retries', () => {
       expect(keyOf(fetch.mock.calls[1])).toBe(keyOf(fetch.mock.calls[0]))
     } finally {
       delete window.grecaptcha
+    delete window.hcaptcha
     }
   })
 })
