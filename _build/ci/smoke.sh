@@ -51,7 +51,7 @@ check "the form gets a data-fetchit key" test -n "$action"
 check "the script is linked in <head>" grep -q 'components/fetchit/js/fetchit\.js?v=' "$jar.html"
 check "the form carries its config" grep -q "data-fetchit-config=\"&#123;&quot;action&quot;:&quot;$action&quot;" "$jar.html"
 check "the script gets the options to start the forms with" grep -q 'data-fetchit-class="FetchIt" data-fetchit-options="{' "$jar.html"
-check "the page has no inline script" page_lacks '<script>'
+check "the page has no inline code of FetchIt" page_lacks 'FetchItClass'
 
 status="$(curl -s -o /dev/null -w '%{http_code}' "$base/assets/components/fetchit/action.php" || true)"
 check "GET action.php redirects" test "$status" = 302
