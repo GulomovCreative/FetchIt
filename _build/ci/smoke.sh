@@ -219,6 +219,8 @@ check "a submission key without a token is refused" json '.success == false' "$r
 printf '%s' "$valid" > "$jar.token"
 response="$(submit "$action" -F email=ann@example.com -F "pageId=$counter")"
 check "... and did not run the snippet" test "$(jq -r '.data.run' <<< "$response")" = "$(($(jq -r '.data.run' <<< "$other") + 1))"
+check "OnFetchItAfterProcess fired once per run, not for the retry or the refusal" \
+    test "$(($(jq -r '.data.after' <<< "$response") - $(jq -r '.data.after' <<< "$first")))" = 2
 
 echo "# Redirect after a success (id $redirect)"
 action="$(open_page "$redirect")"

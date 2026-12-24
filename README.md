@@ -234,6 +234,24 @@ if (preg_match('/@(mailinator|tempmail)\./i', $email)) {
 
 The event also fires with the protection off.
 
+### After the processing
+
+A plugin on the `OnFetchItAfterProcess` event learns how the processing by FormIt or your snippet ended: it can pass the submission to a CRM, write it to a log or send a goal to the analytics, one plugin for all forms. It gets:
+
+- `$action`, `$fields` (without the service fields and files, which are in `$_FILES`), `$properties` and `$FetchIt`, as `OnFetchItBeforeProcess` does;
+- `$response`: an array with `success`, `message` and `data` (with FormIt, the errors by field), and `redirect` when the answer leads to another page. `null` when your snippet returned something other than JSON or an array.
+
+```php
+// A plugin on OnFetchItAfterProcess
+if (!empty($response['success'])) {
+    $modx->runSnippet('sendToCrm', ['fields' => $fields]); // a snippet of your site
+}
+```
+
+- The event fires for forms sent by the script and without JavaScript, also after a redirect and with the protection off. One processed submission gives one event: there is none for a submission refused by the protection or by a plugin, for a retry that gets the kept answer, and when the processing ended without an answer (a PHP error or `exit`).
+- With the protection off, a form sent without JavaScript is processed by every FetchIt call on the page, and each gives an event.
+- The plugin does not change the answer: its output is ignored and its exceptions are logged. The visitor waits for it to finish, so keep it quick, and do not call `exit` or `$modx->sendRedirect()` in it.
+
 ## Notifications
 
 ![The built-in notifications of FetchIt: an error and a successful submission](docs/images/notifier-readme-en.png)
@@ -506,7 +524,7 @@ BASE_URL=http://localhost:8052 FIXTURES="$fixtures" npm run e2e
 - **The plugin** on `OnWebPagePrerender` adds the script with the options it starts the forms with to `<head>` (and, for a class or a script file of the site, the inline code that starts them) when either snippet ran in the request or the page has the marker of `FetchItScript`, which it takes out. It runs at priority -10, before plugins that minify the page. A fragment without `<head>` and `<body>` gets nothing.
 - **The script** (`src/`, built into `assets/components/fetchit/js/`) picks up the forms with their config, also those inserted later, sends the form to `action.php` with an `X-FetchIt-Action` header, solves the proof of work, gets the captcha's answer, shows the errors and messages, and dispatches the events.
 - **`action.php`** finds the properties of the form by its key, checks the protection and runs FormIt or your snippet. The answer to a submission with an `X-FetchIt-Submission` header is kept for an hour, so a retry gets the same one; a redirect during processing becomes a successful answer with `redirect`.
-- **`FetchItGuard`** checks the token, the limit, the trap, the proof of work, the fill time and the captcha (`FetchItCaptcha`), then fires `OnFetchItBeforeProcess`. It counts the outcome of each submission by day for the dashboard widget (`core/components/fetchit/elements/widgets/`).
+- **`FetchItGuard`** checks the token, the limit, the trap, the proof of work, the fill time and the captcha (`FetchItCaptcha`), then fires `OnFetchItBeforeProcess`. It counts the outcome of each submission by day for the dashboard widget (`core/components/fetchit/elements/widgets/`). `OnFetchItAfterProcess` is fired by `FetchIt` after the processing.
 
 ### Checks and releases
 
