@@ -381,6 +381,67 @@ class FetchItFileStore implements FetchItStore
 
 
     /**
+     * A file per day under core/cache/fetchit/tallies/, which "Clear cache"
+     * does not touch. Locked while it is updated, so no submission is lost;
+     * its size does not depend on their number. The first one of a day drops
+     * the days that have expired.
+     *
+     * {@inheritdoc}
+     */
+    public function tally($day, $name, $now)
+    {
+        $dir = $this->tallyPath();
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+        $handle = @fopen($dir . $day . '.php', 'c+');
+        if ($handle === false || !flock($handle, LOCK_EX)) {
+            call_user_func($this->log, "could not write to {$dir}; the counters of the dashboard widget miss submissions");
+
+            return;
+        }
+        $content = (string)stream_get_contents($handle);
+        $tallies = json_decode((string)substr($content, strlen(self::HIDE)), true) ?: [];
+        $tallies[$name] = (isset($tallies[$name]) ? $tallies[$name] : 0) + 1;
+        $new = self::HIDE . json_encode($tallies);
+        rewind($handle);
+        fwrite($handle, $new);
+        ftruncate($handle, strlen($new));
+        fclose($handle);
+
+        if ($content === '') {
+            $oldest = date('Y-m-d', $now - self::TALLY_TTL);
+            foreach (glob($dir . '*.php') ?: [] as $file) {
+                if (basename($file, '.php') < $oldest) {
+                    @unlink($file);
+                }
+            }
+        }
+    }
+
+
+    /**
+     * {@inheritdoc}
+     */
+    public function tallies()
+    {
+        $tallies = [];
+        foreach (glob($this->tallyPath() . '*.php') ?: [] as $file) {
+            $handle = @fopen($file, 'r');
+            if ($handle === false || !flock($handle, LOCK_SH)) {
+                call_user_func($this->log, "{$file} cannot be read; the dashboard widget shows no counters");
+
+                return null;
+            }
+            $tallies[basename($file, '.php')] = json_decode((string)substr((string)stream_get_contents($handle), strlen(self::HIDE)), true) ?: [];
+            fclose($handle);
+        }
+
+        return $tallies;
+    }
+
+
+    /**
      * One random shard of the marks, one of the forms and one of the answers,
      * so that one run stays small however many there are.
      *
@@ -425,6 +486,17 @@ class FetchItFileStore implements FetchItStore
     public function strict()
     {
         return false;
+    }
+
+
+    /**
+     * The directory of the tallies.
+     *
+     * @return string
+     */
+    protected function tallyPath()
+    {
+        return $this->modx->getCachePath() . 'fetchit/tallies/';
     }
 
 

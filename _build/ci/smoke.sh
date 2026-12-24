@@ -137,6 +137,7 @@ check "the host page starts the forms" grep -q 'FetchItClass.observe(options);' 
 
 echo "# The installed package"
 check "the snippet and plugin in the database are FetchIt 4" json '.installed.elements == true' "$fixtures"
+check "the dashboard widget is installed and shows its table" json '.installed.widget == true' "$fixtures"
 if [ -n "${EXPECT_PACKAGE:-}" ]; then
     check "$EXPECT_PACKAGE is the newest installed package" json ".installed.package == \"$EXPECT_PACKAGE\"" "$fixtures"
 fi

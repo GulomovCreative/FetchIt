@@ -6,7 +6,7 @@
  *  "counter": <id>, "redirect": <id>, "redirector": <id>, "noisyredirector": <id>, "retryredirector": <id>,
  *  "formitredirect": <id|null>,
  *  "mixed": <id|null>, "pdotools": <id|null>,
- *  "installed": {"package": <signature>, "elements": <bool>}}
+ *  "installed": {"package": <signature>, "elements": <bool>, "widget": <bool>}}
  *
  * "counter" counts its runs, so a test sees whether a retry ran it again, "redirect" leads to
  * the "custom" page after a success, "redirector" redirects itself, "noisyredirector" prints a few bytes first,
@@ -24,7 +24,8 @@
  * own (5.2 and later), has a form of FormIt itself in that mode next to a
  * FetchIt form with FormIt, both with the placeholder prefix fi. "installed" is the newest FetchIt package
  * installed and whether the snippet and plugin in the database are the
- * FetchIt 4 ones (an upgrade replaced them). Exits non-zero when anything
+ * FetchIt 4 ones (an upgrade replaced them), and whether the dashboard widget
+ * is there and shows its table. Exits non-zero when anything
  * cannot be saved.
  *
  * Usage: MODX_CORE_PATH=/path/to/core/ php _build/ci/fixtures.php [output]
@@ -393,11 +394,14 @@ $query->sortby('version_major', 'DESC');
 $query->sortby('version_minor', 'DESC');
 $query->sortby('version_patch', 'DESC');
 $package = $modx->getObject(modx_class('modTransportPackage'), $query);
+$widget = $modx->getObject(modx_class('modDashboardWidget'), ['name' => 'fetchit_widget']);
+$widgetFile = $widget ? str_replace('[[++core_path]]', MODX_CORE_PATH, $widget->get('content')) : '';
 $pages['installed'] = [
     'package' => $package ? $package->get('signature') : null,
     'elements' => $snippet && $plugin
         && strpos($snippet->get('snippet'), 'FetchIt::pdoTools') !== false
         && strpos($plugin->get('plugincode'), 'FetchIt::service') !== false,
+    'widget' => is_file($widgetFile) && strpos(include $widgetFile, '<table') !== false,
 ];
 
 if ($modx->getObject(modx_class('modSnippet'), ['name' => 'pdoResources'])) {

@@ -496,6 +496,88 @@ class GuardTest extends TestCase
         ];
     }
 
+    // ---------------------------------------------------------- the tallies
+
+    public function stores()
+    {
+        return [['files'], ['db']];
+    }
+
+    /**
+     * @dataProvider stores
+     */
+    public function testEveryOutcomeIsTalliedByDay($store)
+    {
+        if ($store === 'db') {
+            $this->modx->pdo = fetchit_test_modx()->pdo;
+            $this->modx->options['table_prefix'] = 'fetchit_test_';
+            (new FetchItDbStore($this->modx, function () {}))->install();
+        }
+        $this->modx->options['fetchit.protection.store'] = $store;
+        $this->modx->options['fetchit.protection.rate_limit'] = 0;
+        $this->now = strtotime('2026-01-10 12:00:00');
+
+        $this->submit();
+        $this->now = strtotime('2026-01-11 12:00:00');
+        $this->submit();
+        $this->submit();
+        $this->submit([], 10, 'not a token');
+        $this->submit([], 1);
+        $this->submit([$this->guard()->trapName() => 'spam']);
+        $this->modx->options['fetchit.protection.pow'] = 20;
+        $this->submit();
+        $this->modx->options['fetchit.protection.pow'] = 0;
+        $this->modx->plugins['OnFetchItBeforeProcess'][] = function (array $params, modX $modx) {
+            $modx->event->output('No');
+        };
+        $this->submit();
+        $this->modx->options['fetchit.protection.rate_limit'] = 1;
+        $this->submit();
+        $this->submit();
+
+        $tallies = $this->guard()->tallies();
+        $this->assertSame(['2026-01-11', '2026-01-10', '2026-01-09', '2026-01-08', '2026-01-07', '2026-01-06', '2026-01-05'], array_keys($tallies));
+        $this->assertEquals(['accepted' => 2, 'token' => 1, 'too_fast' => 1, 'trap' => 1, 'pow' => 1, 'plugin' => 2, 'rate' => 1], $tallies['2026-01-11']);
+        $this->assertSame(['accepted' => 1], $tallies['2026-01-10']);
+        $this->assertSame([], $tallies['2026-01-09']);
+    }
+
+    public function testExchangesAndAProtectionTurnedOffAreNotTallied()
+    {
+        $this->modx->options['fetchit.page_cache'] = true;
+        $this->guard()->exchange(self::ACTION, [FetchItGuard::TOKEN => $this->token()]);
+        $this->guard()->exchange(self::ACTION, []);
+        $this->modx->options['fetchit.protection'] = false;
+        $this->submit();
+
+        $this->assertSame([], array_filter($this->guard()->tallies()));
+    }
+
+    public function testTalliesThatCannotBeWrittenDoNotRefuse()
+    {
+        mkdir($this->modx->getCachePath() . 'fetchit');
+        touch($this->modx->getCachePath() . 'fetchit/tallies');
+
+        $this->assertNull($this->submit());
+        $this->assertLogged('the counters of the dashboard widget miss submissions');
+    }
+
+    public function testTheWidgetShowsTheTallies()
+    {
+        $modx = $this->modx;
+        $file = MODX_CORE_PATH . 'components/fetchit/elements/widgets/fetchit.php';
+        // The widget takes the shared instance, with the real clock.
+        FetchIt::service($modx)->guard()->store()->tally(date('Y-m-d'), 'too_fast', time());
+
+        $html = include $file;
+        $this->assertStringContainsString('<th scope="row">fetchit_widget_too_fast</th><td>1</td><td>0</td>', $html);
+        $this->assertStringContainsString('<th scope="row">fetchit_widget_accepted</th><td>0</td>', $html);
+
+        $modx->options['fetchit.protection.store'] = 'typo';
+        $modx->legacyServices = [];
+        $this->assertSame('<p>fetchit_widget_unavailable</p>', include $file);
+    }
+
     // ---------------------------------------------------------- the plugins
 
     public function testAPluginCanRefuseASubmission()

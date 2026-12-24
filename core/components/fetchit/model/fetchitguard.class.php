@@ -38,6 +38,10 @@
  *
  * The service fields are removed from the fields, $_POST and $_REQUEST before
  * FormIt or the processing snippet runs, so they never reach e-mails.
+ *
+ * With protection on, every check adds one to a tally of the day in the
+ * store: "accepted", "trap" or the reason of the refusal, with no address and
+ * nothing of the form. The dashboard widget shows them (tallies()).
  */
 class FetchItGuard
 {
@@ -301,6 +305,51 @@ class FetchItGuard
      *     the form's successMessage, or a plugin's text)
      */
     public function check($action, array &$post)
+    {
+        $refused = $this->decide($action, $post);
+        // Not when the store failed: it has logged that, and cannot count it.
+        if ($this->enabled() && $this->reason !== 'store' && ($store = $this->store()) !== null) {
+            // Only the trap answers without a reason.
+            $store->tally(date('Y-m-d', $this->now()), $refused === null ? 'accepted' : ($this->reason ?: 'trap'), $this->now());
+        }
+
+        return $refused;
+    }
+
+
+    /**
+     * What check() did on the last days, today first.
+     *
+     * @return array|null YYYY-MM-DD => [accepted, trap or a reason => number];
+     *     null when the store failed (logged)
+     */
+    public function tallies()
+    {
+        $store = $this->store();
+        $kept = $store !== null ? $store->tallies() : null;
+        if ($kept === null) {
+            return null;
+        }
+
+        $tallies = [];
+        for ($ago = 0; $ago < FetchItStore::TALLY_TTL / 86400; $ago++) {
+            $day = date('Y-m-d', strtotime("-{$ago} days", $this->now()));
+            $tallies[$day] = isset($kept[$day]) ? $kept[$day] : [];
+        }
+
+        return $tallies;
+    }
+
+
+    /**
+     * The checks of check().
+     *
+     * @param string $action
+     * @param array $post
+     *
+     * @return array|null
+     */
+    protected function decide($action, array &$post)
     {
         $this->next = null;
         $this->reason = null;
@@ -576,7 +625,7 @@ class FetchItGuard
 
         // Every attempt with a well-signed token counts, used and expired ones
         // too, before a next token or a mark: past the limit a replayed token
-        // mints nothing and writes nothing.
+        // mints nothing and leaves no mark.
         if (!$this->withinRateLimit($action)) {
             if ($this->storeFailed) {
                 return $this->refuse('store', 'fetchit_err_store');

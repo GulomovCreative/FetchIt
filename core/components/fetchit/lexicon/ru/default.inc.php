@@ -32,3 +32,17 @@ $_lang['fetchit_notifier_close'] = 'Закрыть';
 $_lang['fetchit_trap_label'] = 'Оставьте это поле пустым';
 $_lang['fetchit_err_has_errors'] = 'Форма содержит ошибки';
 $_lang['fetchit_success_submit'] = 'Форма успешно отправлена';
+
+$_lang['fetchit_widget'] = 'FetchIt: защита от спама';
+$_lang['fetchit_widget_desc'] = 'Сколько отправок форм защита пропустила и отклонила за последние 7 дней, по причинам.';
+$_lang['fetchit_widget_accepted'] = 'Пропущено';
+$_lang['fetchit_widget_token'] = 'Токен (устарел, использован или его нет)';
+$_lang['fetchit_widget_rate'] = 'Лимит отправок';
+$_lang['fetchit_widget_trap'] = 'Поле-ловушка';
+$_lang['fetchit_widget_pow'] = 'Proof-of-work';
+$_lang['fetchit_widget_too_fast'] = 'Отправлено слишком быстро';
+$_lang['fetchit_widget_captcha'] = 'Капча не пройдена';
+$_lang['fetchit_widget_captcha_unavailable'] = 'Капча недоступна';
+$_lang['fetchit_widget_plugin'] = 'Отклонено плагином';
+$_lang['fetchit_widget_total'] = 'Всего';
+$_lang['fetchit_widget_unavailable'] = 'Не удалось прочитать счётчики, причина в журнале ошибок.';

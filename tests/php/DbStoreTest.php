@@ -149,6 +149,38 @@ class DbStoreTest extends TestCase
         $this->assertSame('used', $store->mark('bb00000000000000', $now + 300));
     }
 
+    /**
+     * @dataProvider errorModes
+     */
+    public function testTalliesAreKeptByDayForAWeek($errorMode)
+    {
+        $this->connect($errorMode);
+        $store = $this->store();
+        $store->hit('k', 600, 1000);
+        $store->tally('2026-01-10', 'too_fast', 1000);
+        $store->tally('2026-01-10', 'too_fast', 1000 + 86399);
+        $store->tally('2026-01-11', 'accepted', 1000 + 86400);
+
+        $this->assertEquals(['2026-01-10' => ['too_fast' => 2], '2026-01-11' => ['accepted' => 1]], $store->tallies());
+
+        $store->prune(1000 + 86400 + FetchItStore::TALLY_TTL);
+        $this->assertSame(['2026-01-11' => ['accepted' => 1]], $store->tallies());
+        $this->assertSame([], $this->logged);
+    }
+
+    public function testWithoutTheTableTheTalliesFailAndAreLogged()
+    {
+        $store = $this->store();
+        $store->uninstall();
+
+        $store->tally('2026-01-10', 'accepted', 1000);
+
+        $this->assertNull($store->tallies());
+        $this->assertCount(2, $this->logged);
+        $this->assertStringContainsString('failed on tally ', $this->logged[0]);
+        $this->assertStringNotContainsString('forms are refused', $this->logged[0]);
+    }
+
     public function testInstallTwiceAndUninstall()
     {
         $store = $this->store();

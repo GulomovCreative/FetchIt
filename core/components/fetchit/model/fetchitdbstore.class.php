@@ -4,8 +4,8 @@
  * The store of FetchItGuard in a table of the site's database, shared by
  * several servers: fetchit.protection.store db. The installer creates the
  * table {table_prefix}fetchit_store; a row holds a mark ("m:<nonce>"), a
- * rate counter ("r:<key>"), the properties of a form ("f:<action>") or the
- * answer to a submission ("s:<key>").
+ * rate counter ("r:<key>"), the properties of a form ("f:<action>"), the
+ * answer to a submission ("s:<key>") or a tally of a day ("d:<day>:<name>").
  *
  * The SQL is the part MySQL, MariaDB, SQL Server and SQLite share, with
  * positional parameters only: named ones used twice need emulated prepares.
@@ -34,6 +34,8 @@ class FetchItDbStore implements FetchItStore
         'saveAnswer' => '; a retry of a form is answered that it is still processed',
         'loadAnswer' => '; a retry of a form may process it twice',
         'release' => '; a retry of a form is answered that it is still processed',
+        'tally' => '; the counters of the dashboard widget miss submissions',
+        'tallies' => '; the dashboard widget shows no counters',
     ];
 
     /** @var modX */
@@ -85,6 +87,47 @@ class FetchItDbStore implements FetchItStore
 
 
     /**
+     * {@inheritdoc}
+     */
+    public function hit($key, $window, $now)
+    {
+        return $this->increment('r:' . $key, $window, $now, 'hit');
+    }
+
+
+    /**
+     * The day is a part of the key, so the window never starts anew.
+     *
+     * {@inheritdoc}
+     */
+    public function tally($day, $name, $now)
+    {
+        $this->increment('d:' . $day . ':' . $name, self::TALLY_TTL, $now, 'tally');
+    }
+
+
+    /**
+     * {@inheritdoc}
+     */
+    public function tallies()
+    {
+        $read = $this->run('SELECT k, ' . $this->count() . ' FROM ' . $this->table() . ' WHERE k LIKE ?', ['d:%'], 'tallies');
+        if (!$read instanceof PDOStatement) {
+            return null;
+        }
+        $tallies = [];
+        foreach ($read->fetchAll(PDO::FETCH_NUM) as list($row, $count)) {
+            list(, $day, $name) = explode(':', $row);
+            $tallies[$day][$name] = (int)$count;
+        }
+
+        return $tallies;
+    }
+
+
+    /**
+     * Count a hit of the counter in a row.
+     *
      * One UPDATE counts or starts a new window; a missing row is inserted,
      * and when another request inserted it meanwhile, the UPDATE runs again.
      * The counter only grows, so a race may read it higher, never lower.
@@ -93,13 +136,17 @@ class FetchItDbStore implements FetchItStore
      * the columns set before it: the count goes first, so that both CASEs
      * see the old since. SQL Server and SQLite always see the old values.
      *
-     * {@inheritdoc}
+     * @param string $row
+     * @param int $window
+     * @param int $now
+     * @param string $operation For the log, see run()
+     *
+     * @return int|null
      */
-    public function hit($key, $window, $now)
+    protected function increment($row, $window, $now, $operation)
     {
         $table = $this->table();
         $count = $this->count();
-        $row = 'r:' . $key;
         $start = $now - $window;
         $expires = $now + $window;
 
@@ -107,7 +154,7 @@ class FetchItDbStore implements FetchItStore
             $updated = $this->run("UPDATE {$table} SET {$count} = CASE WHEN since <= ? THEN 1 ELSE {$count} + 1 END,"
                 . ' since = CASE WHEN since <= ? THEN ? ELSE since END, expires = ? WHERE k = ?', [
                 $start, $start, $now, $expires, $row,
-            ], 'hit');
+            ], $operation);
             if (!$updated instanceof PDOStatement) {
                 return null;
             }
@@ -115,7 +162,7 @@ class FetchItDbStore implements FetchItStore
                 break;
             }
 
-            $inserted = $this->run("INSERT INTO {$table} (k, since, {$count}, expires, v) VALUES (?, ?, 1, ?, NULL)", [$row, $now, $expires], 'hit');
+            $inserted = $this->run("INSERT INTO {$table} (k, since, {$count}, expires, v) VALUES (?, ?, 1, ?, NULL)", [$row, $now, $expires], $operation);
             if ($inserted instanceof PDOStatement) {
                 return 1;
             }
@@ -124,7 +171,7 @@ class FetchItDbStore implements FetchItStore
             }
         }
 
-        $read = $this->run("SELECT {$count} FROM {$table} WHERE k = ?", [$row], 'hit');
+        $read = $this->run("SELECT {$count} FROM {$table} WHERE k = ?", [$row], $operation);
         $value = $read instanceof PDOStatement ? $read->fetchColumn() : false;
 
         return $value === false ? null : (int)$value;
