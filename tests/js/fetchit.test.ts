@@ -78,6 +78,68 @@ async function submit(form: HTMLFormElement) {
   await new Promise(resolve => setTimeout(resolve, 0))
 }
 
+// The requests of forms with files; each hangs until the test answers it.
+class FakeRequest {
+  static all: FakeRequest[] = []
+  sentHeaders = new Headers()
+  upload: { onprogress?: (event: { loaded: number, total: number }) => void } = {}
+  onload?: () => void
+  onerror?: () => void
+  onabort?: () => void
+  method = ''
+  url = ''
+  body?: FormData
+  status = 0
+  responseURL = ''
+  response?: ArrayBuffer
+  answerHeaders = ''
+
+  open (method: string, url: string) {
+    this.method = method
+    this.url = url
+  }
+
+  setRequestHeader (name: string, value: string) {
+    this.sentHeaders.set(name, value)
+  }
+
+  send (body: FormData) {
+    this.body = body
+    FakeRequest.all.push(this)
+  }
+
+  abort () {
+    this.onabort?.()
+  }
+
+  getAllResponseHeaders () {
+    return this.answerHeaders
+  }
+
+  answer (body: unknown, status = 200, headers = '') {
+    this.status = status
+    this.responseURL = this.url
+    this.response = new TextEncoder().encode(typeof body === 'string' ? body : JSON.stringify(body)).buffer
+    this.answerHeaders = headers
+    this.onload?.()
+  }
+}
+
+// jsdom cannot set the files of an input: the form data of a form gets the
+// file of the test.
+function attach(file: () => File) {
+  FakeRequest.all = []
+  vi.stubGlobal('XMLHttpRequest', FakeRequest)
+  vi.stubGlobal('FormData', class extends FormData {
+    constructor (form?: HTMLFormElement) {
+      super(form)
+      if (form) {
+        this.append('cv', file())
+      }
+    }
+  })
+}
+
 let listeners: [string, EventListener][] = []
 
 function on(name: string, handler: Handler) {
@@ -3020,18 +3082,9 @@ describe('timeout and retries', () => {
   it('keeps the key for the same file, and gives a new one for another', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     let file = new File(['one'], 'cv.pdf', { type: 'application/pdf', lastModified: 1 })
-    // jsdom cannot set the files of an input: the form data of the form
-    // gets the file of the test.
-    vi.stubGlobal('FormData', class extends FormData {
-      constructor (form?: HTMLFormElement) {
-        super(form)
-        if (form) {
-          this.append('cv', file)
-        }
-      }
-    })
+    attach(() => file)
     const form = mountForm()
-    const fetch = await timedOut(form, {}, 'hang', 'hang', { body: sent })
+    await timedOut(form, {})
 
     file = new File(['one'], 'cv.pdf', { type: 'application/pdf', lastModified: 1 })
     await send(form)
@@ -3039,24 +3092,18 @@ describe('timeout and retries', () => {
     file = new File(['two!'], 'cv.pdf', { type: 'application/pdf', lastModified: 2 })
     await send(form)
 
-    expect(fetch).toHaveBeenCalledTimes(5)
-    expect(keyOf(fetch.mock.calls[2])).toBe(keyOf(fetch.mock.calls[0]))
-    expect(keyOf(fetch.mock.calls[4])).toMatch(uuid)
-    expect(keyOf(fetch.mock.calls[4])).not.toBe(keyOf(fetch.mock.calls[0]))
+    const keys = FakeRequest.all.map(request => request.sentHeaders.get('X-FetchIt-Submission'))
+    expect(keys).toHaveLength(5)
+    expect(keys[2]).toBe(keys[0])
+    expect(keys[4]).toMatch(uuid)
+    expect(keys[4]).not.toBe(keys[0])
   })
 
   it('keeps the key for a file field left empty', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     // A file input with no file adds an empty file, dated when the form data
-    // is made; jsdom adds none.
-    vi.stubGlobal('FormData', class extends FormData {
-      constructor (form?: HTMLFormElement) {
-        super(form)
-        if (form) {
-          this.append('cv', new File([], '', { type: 'application/octet-stream' }))
-        }
-      }
-    })
+    // is made; jsdom adds none. Such a form goes through fetch().
+    attach(() => new File([], '', { type: 'application/octet-stream' }))
     const form = mountForm()
     const fetch = await timedOut(form, {}, { body: sent })
 
@@ -3177,5 +3224,117 @@ describe('timeout and retries', () => {
     } finally {
       delete window.grecaptcha
     }
+  })
+})
+
+describe('a form with files', () => {
+  const sent = { success: true, message: 'Отправлено', data: [] }
+
+  beforeEach(() => {
+    attach(() => new File(['one'], 'cv.pdf', { type: 'application/pdf' }))
+  })
+
+  it('tells how much is sent in fetchit:progress', async () => {
+    const form = mountForm()
+    FetchIt.create(config())
+    const fetch = respond(sent)
+    const details: FetchItProgressDetail[] = []
+    on('fetchit:progress', event => details.push(event.detail as FetchItProgressDetail))
+
+    await submit(form)
+    const [request] = FakeRequest.all
+    request.upload.onprogress!({ loaded: 50, total: 200 })
+    request.upload.onprogress!({ loaded: 200, total: 200 })
+
+    const fetchit = instance(form)
+    const formData = fetchit!.formData
+    expect(details).toEqual([
+      { form, formData, loaded: 50, total: 200, fetchit },
+      { form, formData, loaded: 200, total: 200, fetchit },
+    ])
+    expect(form.getAttribute('data-fetchit-state')).toBe('sending')
+
+    request.answer(sent)
+    await settle()
+    expect(element(form, '[data-success]').textContent).toBe('Отправлено')
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('sends the request fetch() would', async () => {
+    const form = mountForm()
+    FetchIt.create(config())
+
+    await submit(form)
+
+    const [request] = FakeRequest.all
+    expect([request.method, request.url]).toEqual(['POST', actionUrl])
+    expect(Object.fromEntries(request.sentHeaders)).toEqual({ 'accept': 'application/json', 'x-fetchit-action': action })
+    expect(request.body).toBe(instance(form)!.formData)
+  })
+
+  it('reads the headers of the answer and sends once more with the new token', async () => {
+    const form = mountProtectedForm()
+    FetchIt.create(config())
+
+    await submit(form)
+    FakeRequest.all[0].answer({ success: false, message: 'Expired', data: [] }, 403, 'x-fetchit-refused: token\r\nx-fetchit-token: next:1\r\n')
+    await settle()
+
+    expect(FakeRequest.all).toHaveLength(2)
+    expect(FakeRequest.all[1].body!.get('fetchit_token')).toBe('next:1')
+    FakeRequest.all[1].answer(sent)
+    await settle()
+    expect(element(form, '[data-success]').textContent).toBe('Отправлено')
+  })
+
+  it('fails on an answer that is not JSON and on an empty one', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const form = mountForm()
+    FetchIt.create(config({ requestErrorMessage: 'Could not send' }))
+
+    for (const [body, status] of [['<html>', 500], ['', 204]] as const) {
+      await submit(form)
+      FakeRequest.all.pop()!.answer(body, status)
+      await settle()
+      expect(element(form, '[data-validation-error]').textContent).toBe('Could not send')
+    }
+  })
+
+  it('retries a dropped connection and a 503, then a timeout stops it', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.useFakeTimers()
+    try {
+      const form = mountForm()
+      FetchIt.create(config({ timeout: 5, retries: 2, timeoutMessage: 'No answer in time' }))
+
+      form.dispatchEvent(new Event('submit', { cancelable: true }))
+      await vi.advanceTimersByTimeAsync(0)
+      FakeRequest.all[0].onerror!()
+      await vi.advanceTimersByTimeAsync(1000)
+      FakeRequest.all[1].answer('<html>', 503)
+      // The body is read outside the fake timers.
+      await vi.waitFor(async () => {
+        await vi.advanceTimersByTimeAsync(2000)
+        expect(FakeRequest.all).toHaveLength(3)
+      })
+      await vi.advanceTimersByTimeAsync(5000)
+
+      expect(element(form, '[data-validation-error]').textContent).toBe('No answer in time')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('tells nothing of a form taken off the page', async () => {
+    const form = mountForm()
+    FetchIt.create(config())
+    const progress = vi.fn()
+    on('fetchit:progress', progress)
+
+    await submit(form)
+    instance(form)!.destroy()
+    FakeRequest.all[0].upload.onprogress!({ loaded: 1, total: 2 })
+
+    expect(progress).not.toHaveBeenCalled()
   })
 })

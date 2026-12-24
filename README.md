@@ -28,6 +28,7 @@ FetchIt submits the forms of a MODX site with the Fetch API: no page reload, no 
 - [Spam protection](#spam-protection)
 - [Notifications](#notifications)
 - [Events and JavaScript](#events-and-javascript)
+  - [Upload progress](#upload-progress)
 - [TypeScript](#typescript)
 - [System settings](#system-settings)
 - [Upgrading to FetchIt 4](#upgrading-to-fetchit-4)
@@ -41,11 +42,12 @@ FetchIt submits the forms of a MODX site with the Fetch API: no page reload, no 
 - **Your own markup.** All it takes is a form chunk with attributes: `data-error` for the errors of fields, `data-success` and `data-validation-error` for the messages of the form. The classes of invalid fields are system settings.
 - **Works without JavaScript too.** With FormIt the form is sent the usual way, and the messages and the values entered come back through its placeholders. Unless a proof of work or a captcha is on: they need JavaScript.
 - **Spam protection by default:** a signed single-use token, a minimum fill time, a hidden trap field and a limit of submissions. Optionally a proof of work and a captcha: Cloudflare Turnstile, Google reCAPTCHA v3 or Yandex SmartCaptcha. Plugins add rules of their own.
-- **No dependencies.** The script needs no jQuery or other libraries and uses the native Fetch API and `FormData` (files included). It is loaded with `defer` and loads no other files, except the script of the captcha provider when a captcha is on.
+- **No dependencies.** The script needs no jQuery or other libraries and uses the native Fetch API and `FormData` (`XMLHttpRequest` for forms with files). It is loaded with `defer` and loads no other files, except the script of the captcha provider when a captcha is on.
 - **Built-in notifications**, or your own through `FetchIt.Message`: Bootstrap, SweetAlert2, anything.
 - **Events** `fetchit:before`, `fetchit:after`, `fetchit:success`, `fetchit:error`, `fetchit:reset`: add data, cancel a submission, show a modal.
 - **Redirect after a submission:** `&redirectTo`, or a redirect made by your own snippet or a FormIt hook, goes to the browser as a part of the answer.
 - **Timeout and retries:** `&timeout` and `&retries` resend the form after a network failure, with one submission key, so a lost answer is not processed twice; the event `fetchit:retry` can stop a retry.
+- **Upload progress:** the event `fetchit:progress` tells how much of a form with files is sent, for a [progress bar](#upload-progress).
 - **TypeScript types** ship next to the script.
 - **Several forms on a page**, each with its own key and handler, as long as the snippet calls differ in their properties.
 - **Fenom and `@FILE` chunks** through pdoTools on MODX 2 and MODX 3.
@@ -270,6 +272,7 @@ The events are dispatched on `document` and do not bubble. Their `event.detail` 
 | `fetchit:after` | a FetchIt answer came | the answer is not handled: no field errors, no message, no notification, no `fetchit:success` or `fetchit:error`, no clearing |
 | `fetchit:success` | the form was accepted; the address to go to, if any, is in `detail.redirect` | the fields are not cleared, no redirect |
 | `fetchit:retry` | before a retry of the submission (`&retries`); `detail` also has `attempt` (the number of the retry, from 1) and `error` | the retry is not sent, the visitor sees the error |
+| `fetchit:progress` | a part of a form with files was sent; `detail` also has `loaded` and `total`, in bytes | not possible |
 | `fetchit:error` | the form was refused or could not be sent; `response` is `null` when no FetchIt answer came, the cause is in `error` | the field errors and the message of the form are not shown |
 | `fetchit:reset` | the form is being reset: its button, `form.reset()` or after a success; the fields still hold their values | not possible |
 
@@ -308,6 +311,39 @@ form[data-fetchit-state="sending"] button[type="submit"] {
 ```
 
 `&formState=0` and `&ariaBusy=0` turn them off for a form. CSS that draws a spinner on any element with `[aria-busy="true"]` (Pico CSS 1 and 2.0, for example; Pico 2.1 leaves forms out) draws it over the whole form: turn `&ariaBusy` off there if that is not wanted.
+
+### Upload progress
+
+While a form with files is sent, `fetchit:progress` comes many times with `detail.loaded` and `detail.total`, the bytes sent and to send (the whole form, not only the files). A progress bar inside the form:
+
+```html
+<progress data-upload value="0" aria-label="Upload" hidden></progress>
+```
+
+```js
+document.addEventListener('fetchit:before', ({ detail }) => {
+  detail.form.querySelector('[data-upload]')?.setAttribute('hidden', '')
+})
+
+document.addEventListener('fetchit:progress', ({ detail }) => {
+  const bar = detail.form.querySelector('[data-upload]')
+  if (bar) {
+    bar.hidden = false
+    bar.max = detail.total
+    bar.value = detail.loaded
+  }
+})
+```
+
+```css
+form:not([data-fetchit-state="sending"]) [data-upload] {
+  display: none;
+}
+```
+
+When `loaded` reaches `total`, the form is sent, but the answer is still to come. A retry sends the form from the start, so `loaded` goes back.
+
+`fetch()` does not report the upload, so forms with a chosen file are sent through `XMLHttpRequest`, with the same headers, timeout, retries and handling of the answer. Forms without files are sent through `fetch()` and get no `fetchit:progress`. Code of the site that wraps `window.fetch` does not see forms with files. `&timeout` covers the upload too: give large files enough time.
 
 ## TypeScript
 

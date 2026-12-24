@@ -166,6 +166,12 @@ export type RetryChecks = [
   Assert<Equals<FetchItRetryDetail['attempt'], number>>,
 ]
 
+export type ProgressChecks = [
+  Assert<Equals<DocumentEventMap['fetchit:progress'], CustomEvent<FetchItProgressDetail>>>,
+  Assert<Equals<FetchItProgressDetail['loaded'], number>>,
+  Assert<Equals<FetchItProgressDetail['total'], number>>,
+]
+
 document.addEventListener(FetchIt.events.retry, event => {
   console.log(event.detail.attempt, event.detail.error, event.detail.form.id)
   if (event.detail.attempt > 1) {
