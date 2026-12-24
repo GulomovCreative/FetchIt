@@ -766,8 +766,9 @@ class FetchItGuard
     /**
      * Count this request and check the limit of the form for the client.
      * Submissions and token exchanges ($scope "submit" or "exchange") have
-     * counters of their own. The key is an HMAC: an md5 of an IPv4 address
-     * is reversed in minutes.
+     * counters of their own. An IPv6 client is counted by its /64 network,
+     * since it usually has all of it to pick addresses from. The key is an
+     * HMAC: an md5 of an IPv4 address is reversed in minutes.
      *
      * @param string $action
      * @param string $scope
@@ -784,7 +785,12 @@ class FetchItGuard
         }
 
         $store = $this->store();
-        $key = hash_hmac('sha256', $scope . '|' . $action . '|' . $this->clientAddress(), $this->secret());
+        $client = $this->clientAddress();
+        $ip = $this->pack($client);
+        if ($ip !== false) {
+            $client = inet_ntop(strlen($ip) === 16 ? substr($ip, 0, 8) . str_repeat("\0", 8) : $ip);
+        }
+        $key = hash_hmac('sha256', $scope . '|' . $action . '|' . $client, $this->secret());
         $count = $store !== null ? $store->hit($key, $window, $this->now()) : null;
         if ($count !== null) {
             return $count <= $limit;
@@ -830,6 +836,25 @@ class FetchItGuard
 
 
     /**
+     * The bytes of an address; an IPv4 address written as IPv6
+     * (::ffff:1.2.3.4) gives those of the IPv4 one.
+     *
+     * @param string $address
+     *
+     * @return string|false
+     */
+    protected function pack($address)
+    {
+        $ip = @inet_pton($address);
+
+        return $ip !== false && strpos($ip, "\0\0\0\0\0\0\0\0\0\0\xff\xff") === 0 && strlen($ip) === 16 ? substr($ip, 12) : $ip;
+    }
+
+
+    /**
+     * A range whose mask is not a whole number from 0 to the length of the
+     * address is logged and skipped: read as 0, it would trust every address.
+     *
      * @param string $address
      * @param string[] $ranges IPs or CIDR ranges, IPv4 or IPv6
      *
@@ -837,17 +862,30 @@ class FetchItGuard
      */
     protected function inRanges($address, array $ranges)
     {
-        $ip = @inet_pton($address);
+        $ip = $this->pack($address);
         if ($ip === false) {
             return false;
         }
         foreach ($ranges as $range) {
             list($subnet, $bits) = array_pad(explode('/', $range, 2), 2, null);
-            $net = @inet_pton($subnet);
-            if ($net === false || strlen($net) !== strlen($ip)) {
+            $net = $this->pack($subnet);
+            if ($net === false) {
                 continue;
             }
-            $bits = $bits === null ? strlen($ip) * 8 : (int)$bits;
+            $length = strpos($subnet, ':') === false ? 32 : 128;
+            if ($bits !== null && (!preg_match('/^\d+$/D', $bits) || (int)$bits > $length)) {
+                if (!isset($this->warned['proxies ' . $range])) {
+                    $this->warned['proxies ' . $range] = true;
+                    $this->modx->log(modX::LOG_LEVEL_ERROR, "[FetchIt] fetchit.protection.proxies has \"{$range}\", whose mask is not"
+                        . " a whole number from 0 to {$length}; the range is skipped");
+                }
+                continue;
+            }
+            // The mask of an IPv4 range written as IPv6 counts the 96 bits before it.
+            $bits = ($bits === null ? $length : (int)$bits) - ($length - strlen($net) * 8);
+            if (strlen($net) !== strlen($ip) || $bits < 0) {
+                continue;
+            }
             $bytes = intdiv($bits, 8);
             if (substr($ip, 0, $bytes) !== substr($net, 0, $bytes)) {
                 continue;
