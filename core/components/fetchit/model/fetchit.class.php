@@ -77,8 +77,9 @@ class FetchIt
     /**
      * What submit() or processPage() is processing, for finishRedirect():
      * action, key (of the stored submission, null when the answer is not
-     * kept), fields, post (the fields without the files), properties and page
-     * (whether the page itself was posted). Null outside processing.
+     * kept), fields, post (the fields without the files), properties (null
+     * until process() runs the snippet) and page (whether the page itself was
+     * posted). Null outside processing.
      *
      * @var array|null
      */
@@ -467,9 +468,9 @@ class FetchIt
             }
         }
 
-        $processing = $this->startProcessing($action, $post, $key);
+        $this->startProcessing($action, $post, $key);
         try {
-            $response = $this->process($action, $processing['fields']);
+            $response = $this->process($action, $this->processing['fields']);
         } catch (Throwable $e) {
             // It goes on up: finishRedirect() at the shutdown must not answer for it.
             // The key stays taken: the snippet may have sent the mail already.
@@ -482,6 +483,7 @@ class FetchIt
             }
             throw $e;
         }
+        $processing = $this->processing;
         $this->processing = null;
 
         $body = $this->withRedirect($action, $this->json($response));
@@ -493,7 +495,7 @@ class FetchIt
                 $guard->saveAnswer($key, $body);
             }
         }
-        // After the answer is kept: a plugin that ends the request does not lose it.
+        // After the answer is kept: when a plugin ends the request, a retry still gets it.
         $this->afterProcess($processing, $body);
 
         return ['status' => 200, 'body' => $body];
@@ -507,8 +509,6 @@ class FetchIt
      * @param array $post The fields sent, without the service fields
      * @param string|null $key See FetchItGuard::submissionKey()
      * @param bool $page Whether the page itself was posted, without the script
-     *
-     * @return array See $processing
      */
     protected function startProcessing($action, array $post, $key = null, $page = false)
     {
@@ -517,33 +517,31 @@ class FetchIt
             'key' => $key,
             'fields' => array_merge($_FILES, $post),
             'post' => $post,
-            // Before the processing, which may end the session (a logout).
-            'properties' => $this->loadActionProperties($action),
+            'properties' => null,
             'page' => $page,
         ];
         $this->catchRedirect();
-
-        return $this->processing;
     }
 
 
     /**
-     * Tell plugins on OnFetchItAfterProcess how the processing ended. The
-     * answer to the visitor is ready by now: neither the output nor an error
-     * of a plugin changes it. A form that was not found was not processed.
+     * Tell plugins on OnFetchItAfterProcess how the processing ended, unless
+     * nothing was processed: no such form or snippet, or FormIt passed over
+     * it. Neither the output nor an error of a plugin changes the answer.
      *
-     * @param array $processing From startProcessing()
-     * @param array|string $response
+     * @param array|null $processing See $processing
+     * @param mixed $response What the snippet of the site returned, or the answer
      */
-    protected function afterProcess(array $processing, $response)
+    protected function afterProcess($processing, $response)
     {
-        if ($processing['properties'] === null) {
+        if (!isset($processing['properties'])) {
             return;
         }
-        if (!is_array($response)) {
-            $response = json_decode((string)$response, true);
+        if (is_string($response)) {
+            $response = json_decode($response, true);
         }
 
+        $level = ob_get_level();
         try {
             $this->modx->invokeEvent('OnFetchItAfterProcess', [
                 'action' => $processing['action'],
@@ -553,8 +551,15 @@ class FetchIt
                 'FetchIt' => $this,
             ]);
         } catch (Throwable $e) {
-            $this->modx->log(modX::LOG_LEVEL_ERROR, '[FetchIt] A plugin on OnFetchItAfterProcess failed for form '
-                . substr($processing['action'], 0, 8) . ': ' . $e->getMessage());
+            $plugin = isset($this->modx->event->activePlugin) ? $this->modx->event->activePlugin : '';
+            $this->modx->log(modX::LOG_LEVEL_ERROR, "[FetchIt] The plugin \"{$plugin}\" on OnFetchItAfterProcess failed for form "
+                . substr($processing['action'], 0, 8) . ': ' . $e->getMessage() . " ({$e->getFile()}:{$e->getLine()});"
+                . ' the plugins after it did not run');
+        } finally {
+            // MODX leaves the output buffer of a plugin that throws open.
+            while (ob_get_level() > $level) {
+                ob_end_clean();
+            }
         }
     }
 
@@ -639,7 +644,7 @@ class FetchIt
             $body = $this->redirectAnswer($processing['action'], $location, $processing['fields']);
         } catch (Throwable $e) {
             $this->modx->log(modX::LOG_LEVEL_ERROR, "[FetchIt] Could not build the answer to the redirect of form {$form} to {$location}: "
-                . $e->getMessage() . '; the visitor gets an empty success message');
+                . $e->getMessage() . ($processing['page'] ? '' : '; the visitor gets an empty success message'));
             // Not toJSON() of MODX: it may be what just failed.
             $body = (string)json_encode(['success' => true, 'message' => '', 'data' => [], 'redirect' => $location], JSON_INVALID_UTF8_SUBSTITUTE);
         }
@@ -731,9 +736,10 @@ class FetchIt
         $post = $_POST;
         $refused = $this->guard()->check($action, $post);
         if ($refused === null) {
-            $processing = $this->startProcessing($action, $post, null, true);
+            $this->startProcessing($action, $post, null, true);
             try {
-                $response = $this->process($action, $processing['fields']);
+                $response = $this->process($action, $this->processing['fields']);
+                $processing = $this->processing;
             } finally {
                 $this->processing = null;
             }
@@ -1316,16 +1322,46 @@ HTML;
 
             $formit = strtolower($snippet->name) == 'formit';
             $before = $formit ? $this->pageBeforeFormIt($scriptProperties) : null;
+            if ($this->processing !== null && $this->processing['action'] === $action
+                && (!$formit || $this->isSubmitted($scriptProperties, $this->processing['post']))
+            ) {
+                // Before the snippet, which may end the session or the request.
+                $this->processing['properties'] = $stored;
+            }
             $response = $snippet->process($scriptProperties);
             if ($formit) {
                 $this->disableFormItAjax($scriptProperties, $before);
-                $response = $this->handleFormIt($scriptProperties);
+                $response = $this->handleFormIt($scriptProperties, $before['placeholders']);
             }
 
             return $response;
         } else {
             return $this->error('fetchit_err_snippet_nf', array(), array('name' => $name));
         }
+    }
+
+
+    /**
+     * Whether FormIt processes these fields: with &submitVar it passes over
+     * a POST without a field whose name contains it.
+     *
+     * @param array $properties The FormIt properties
+     * @param array $post
+     *
+     * @return bool
+     */
+    protected function isSubmitted(array $properties, array $post)
+    {
+        if (empty($properties['submitVar'])) {
+            return true;
+        }
+        foreach (array_keys($post) as $name) {
+            if (strpos((string)$name, (string)$properties['submitVar']) !== false) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
 
@@ -1363,9 +1399,9 @@ HTML;
 
 
     /**
-     * What disableFormItAjax() compares with: the scripts registered on the
-     * page so far and the AJAX token of another FormIt form with the same
-     * placeholder prefix, if any.
+     * What disableFormItAjax() and handleFormIt() compare with: the scripts
+     * registered on the page so far, the placeholders and the AJAX token of
+     * another FormIt form with the same placeholder prefix, if any.
      *
      * @param array $properties The FormIt properties
      *
@@ -1379,6 +1415,7 @@ HTML;
             'jscripts' => (array)$this->modx->jscripts,
             'sjscripts' => (array)$this->modx->sjscripts,
             'loadedjscripts' => (array)$this->modx->loadedjscripts,
+            'placeholders' => $this->modx->placeholders,
             'hasToken' => array_key_exists($placeholder, $this->modx->placeholders),
             'token' => isset($this->modx->placeholders[$placeholder]) ? $this->modx->placeholders[$placeholder] : null,
         );
@@ -1456,10 +1493,12 @@ HTML;
      * Method for obtaining data from FormIt
      *
      * @param array $scriptProperties
+     * @param array $before The placeholders before FormIt ran: an error of a
+     *     field that was not sent and is the same there is of another form
      *
      * @return array|string
      */
-    public function handleFormIt(array $scriptProperties = array())
+    public function handleFormIt(array $scriptProperties = array(), array $before = array())
     {
         $plPrefix = isset($scriptProperties['placeholderPrefix'])
             ? $scriptProperties['placeholderPrefix']
@@ -1473,7 +1512,23 @@ HTML;
             }
         }
 
-        foreach (array('recaptcha', 'recaptchav2_error', 'recaptchav3_error') as $recaptchaField) {
+        $recaptchaFields = array('recaptcha', 'recaptchav2_error', 'recaptchav3_error');
+        // Browsers do not send an unticked checkbox, and a hook may name its error as it likes.
+        $errorPrefix = $plPrefix . 'error.';
+        foreach ($this->modx->placeholders as $key => $value) {
+            $field = substr($key, strlen($errorPrefix));
+            if (strpos($key, $errorPrefix) !== 0 || in_array($field, $recaptchaFields, true)
+                || (isset($before[$key]) && $before[$key] === $value)
+            ) {
+                continue;
+            }
+            $error = $this->getFieldError($plPrefix, $field);
+            if ($error !== '') {
+                $errors[$field] = $error;
+            }
+        }
+
+        foreach ($recaptchaFields as $recaptchaField) {
             $error = $this->getFieldError($plPrefix, $recaptchaField);
             if ($error !== '') {
                 $errors['recaptcha'] = $error;
@@ -1607,7 +1662,8 @@ HTML;
     {
         $properties = $this->loadActionProperties($action);
         if (is_array($properties) && $this->isFormIt($properties)) {
-            $answer = $this->handleFormIt(array_merge($properties, ['fields' => $fields]));
+            // FormIt redirects only after a success: other errors are of other forms.
+            $answer = $this->handleFormIt(array_merge($properties, ['fields' => $fields]), $this->modx->placeholders);
         } else {
             $answer = $this->success('fetchit_success_submit');
         }

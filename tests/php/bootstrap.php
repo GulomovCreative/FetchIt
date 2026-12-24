@@ -181,7 +181,10 @@ class modX
         $results = [];
         foreach (isset($this->plugins[$event]) ? $this->plugins[$event] : [] as $plugin) {
             $this->event = new FakeEvent();
+            // As modScript::process(): the buffer stays open when the plugin throws.
+            ob_start();
             $returned = call_user_func($plugin, $params, $this);
+            ob_end_clean();
             if (is_string($returned) && $returned !== '') {
                 $this->log(self::LOG_LEVEL_ERROR, "[{$event}]{$returned}");
             }
@@ -426,6 +429,9 @@ class FakeEvent
 {
     /** @var mixed As modSystemEvent::$_output */
     public $_output = '';
+
+    /** @var string */
+    public $activePlugin = 'Test';
 
     /**
      * As modSystemEvent::output(): the first output is kept as it is, later

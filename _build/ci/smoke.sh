@@ -221,6 +221,12 @@ response="$(submit "$action" -F email=ann@example.com -F "pageId=$counter")"
 check "... and did not run the snippet" test "$(jq -r '.data.run' <<< "$response")" = "$(($(jq -r '.data.run' <<< "$other") + 1))"
 check "OnFetchItAfterProcess fired once per run, not for the retry or the refusal" \
     test "$(($(jq -r '.data.after' <<< "$response") - $(jq -r '.data.after' <<< "$first")))" = 2
+open_page "$counter" > /dev/null
+curl -fsS -c "$jar" -b "$jar" -o /dev/null -F "fetchit_token=$(cat "$jar.token")" -F email=ann@example.com "$base/index.php?id=$counter" || true
+action="$(open_page "$counter")"
+other="$(submit "$action" -F email=ann@example.com -F "pageId=$counter")"
+check "... and for a form sent without JavaScript" \
+    test "$(($(jq -r '.data.after' <<< "$other") - $(jq -r '.data.after' <<< "$response")))" = 2
 
 echo "# Redirect after a success (id $redirect)"
 action="$(open_page "$redirect")"
@@ -269,6 +275,9 @@ if [ -n "$formit" ]; then
 
     response="$(submit "$action" -F name=Ann -F email=not-an-email -F "pageId=$formit")"
     check "FormIt rejects an invalid email" json '.success == false and (.data.email | length > 0)' "$response"
+
+    response="$(submit "$action" -F name=Ann -F "pageId=$formit")"
+    check "FormIt rejects a form without the required field" json '.success == false and (.data.email | length > 0)' "$response"
 
     response="$(submit "$action" -F name=Ann -F email=ann@example.com -F "pageId=$formit")"
     check "FormIt accepts a valid email" json '.success == true and .message == "Sent"' "$response"

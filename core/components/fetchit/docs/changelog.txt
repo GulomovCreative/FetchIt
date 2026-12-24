@@ -116,6 +116,9 @@ FetchIt 4 replaces both with one package and installs over either of them.
   calls `$modx->sendRedirect()`, showed that it could not be sent though it
   was processed, and the visitor sent it again. The redirect now comes as an
   answer, and the script goes to its page.
+- A form that FormIt refused because of a field the browser does not send (an
+  unticked required checkbox), or with an error of a hook under another name,
+  was answered as sent. The visitor now gets the errors.
 - The README said a full-page cache works through the retry of a stale token;
   without `fetchit.page_cache` a form from a cached page is not found.
 - The log of MODX got `opendir(): Failed to open directory` warnings from the
