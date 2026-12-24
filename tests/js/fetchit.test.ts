@@ -941,6 +941,107 @@ describe('the detail of the events', () => {
   })
 })
 
+describe('the target of the events', () => {
+  it('dispatches on the form and bubbles to document', async () => {
+    const form = mountForm()
+    FetchIt.create(config())
+    respond({ success: true, message: 'Thanks', data: [] })
+    const names = ['fetchit:before', 'fetchit:after', 'fetchit:success', 'fetchit:reset']
+    const seen: string[] = []
+    names.forEach(name => {
+      form.addEventListener(name, event => seen.push(`form ${event.type}`))
+      on(name, event => {
+        expect(event.target).toBe(form)
+        seen.push(`document ${event.type}`)
+      })
+    })
+
+    await submit(form)
+
+    expect(seen).toEqual(names.flatMap(name => [`form ${name}`, `document ${name}`]))
+  })
+
+  it('does not reach the listeners of another form', async () => {
+    const form = mountForm()
+    const other = form.cloneNode(true) as HTMLFormElement
+    form.after(other)
+    FetchIt.create(config())
+    respond({ success: true, message: 'Thanks', data: [] })
+    const success = vi.fn()
+    other.addEventListener('fetchit:success', success)
+
+    await submit(form)
+    expect(success).not.toHaveBeenCalled()
+
+    await submit(other)
+    expect(success).toHaveBeenCalledOnce()
+  })
+
+  it('is cancelled by a listener on the form', async () => {
+    const form = mountForm()
+    FetchIt.create(config())
+    const fetch = respond({ success: true, message: 'Thanks', data: [] })
+    form.addEventListener('fetchit:before', event => event.preventDefault())
+
+    await submit(form)
+
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('tells document once about a form a listener takes off the page', async () => {
+    const form = mountForm()
+    FetchIt.create(config())
+    respond({ success: true, message: 'Thanks', data: [] })
+    form.addEventListener('fetchit:after', () => form.remove())
+    const after = vi.fn()
+    const onForm = vi.fn()
+    const success = vi.fn()
+    on('fetchit:after', after)
+    form.addEventListener('fetchit:success', onForm)
+    on('fetchit:success', success)
+
+    await submit(form)
+
+    expect(after).toHaveBeenCalledOnce()
+    expect(onForm).toHaveBeenCalledOnce()
+    expect(success).toHaveBeenCalledOnce()
+    expect(success.mock.calls[0]![0].detail.form).toBe(form)
+  })
+
+  it.each(['form', 'document'])('is cancelled on %s for a form off the page', async target => {
+    const form = mountForm()
+    field(form, 'name').value = 'Typed'
+    FetchIt.create(config())
+    respond({ success: true, message: 'Thanks', data: [] })
+    form.addEventListener('fetchit:after', () => form.remove())
+    const cancel = (event: Event) => event.preventDefault()
+    if (target === 'form') {
+      form.addEventListener('fetchit:success', cancel)
+    } else {
+      on('fetchit:success', cancel)
+    }
+
+    await submit(form)
+
+    expect(field(form, 'name').value).toBe('Typed')
+  })
+
+  it('reaches document from a shadow root', async () => {
+    const form = mountForm()
+    FetchIt.create(config())
+    respond({ success: true, message: 'Thanks', data: [] })
+    const host = document.createElement('div')
+    document.body.append(host)
+    host.attachShadow({ mode: 'open' }).append(form)
+    const before = vi.fn()
+    on('fetchit:before', before)
+
+    await submit(form)
+
+    expect(before).toHaveBeenCalledOnce()
+  })
+})
+
 describe('success', () => {
   const success = { success: true, message: 'Thank you', data: [] }
 

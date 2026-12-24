@@ -655,14 +655,21 @@
 	}
 	// src/index.ts
 	/**
-	* Dispatch an event of FetchIt on document, its detail checked against the
-	* public types (FetchItEventMap). False when a listener cancelled it.
+	* Dispatch an event of FetchIt on its form, its detail checked against the
+	* public types (FetchItEventMap). It bubbles to document, out of a shadow
+	* root too. False when a listener cancelled it.
 	*/
 	function dispatch(type, detail, cancelable = true) {
-		return document.dispatchEvent(new CustomEvent(type, {
+		const { form } = detail;
+		const event = new CustomEvent(type, {
+			bubbles: true,
+			composed: true,
 			cancelable,
 			detail
-		}));
+		});
+		const reachesDocument = form.getRootNode({ composed: true }) === document;
+		const proceed = form.dispatchEvent(event);
+		return reachesDocument ? proceed : document.dispatchEvent(event);
 	}
 	/**
 	* A FetchIt answer as the hooks and events get it: a processing snippet may

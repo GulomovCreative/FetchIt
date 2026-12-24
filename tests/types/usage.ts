@@ -65,6 +65,17 @@ document.addEventListener('fetchit:reset', event => {
   console.log(event.detail.formData)
 })
 
+// The events bubble from the form: the same types on it and around it.
+export type ElementChecks = [
+  Assert<Equals<Pick<HTMLElementEventMap, EventNames>, Pick<FetchItEventMap, EventNames>>>,
+]
+
+document.querySelector('form')?.addEventListener('fetchit:success', event => {
+  console.log(event.detail.response.message)
+  // @ts-expect-error The response has no such field.
+  console.log(event.detail.response.text)
+})
+
 // ------------------------------------------------------ FetchIt.Message
 
 window.FetchIt.Message = {
