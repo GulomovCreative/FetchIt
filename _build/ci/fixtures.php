@@ -2,7 +2,7 @@
 /**
  * Create the pages the integration tests submit, and write their ids as JSON
  * to <output> (or print them):
- * {"modx": 2|3, "custom": <id>, "unpublished": <id>, "api": <id>, "probe": <id>, "formit": <id|null>,
+ * {"modx": 2|3, "custom": <id>, "unpublished": <id>, "shop": <id>, "closed": <id>, "api": <id>, "probe": <id>, "formit": <id|null>,
  *  "counter": <id>, "redirect": <id>, "redirector": <id>, "noisyredirector": <id>, "retryredirector": <id>,
  *  "formitredirect": <id|null>,
  *  "mixed": <id|null>, "pdotools": <id|null>,
@@ -12,6 +12,9 @@
  * the "custom" page after a success, "redirector" redirects itself, "noisyredirector" prints a few bytes first,
  * "retryredirector" counts its runs and redirects with the run number, with retries, and
  * "formitredirect" is FormIt with the redirect hook (null without FormIt).
+ *
+ * "shop" is in a context of its own with a setting, open to everyone at
+ * &fetchit_ctx=shop, and "closed" in a context only a user group may load.
  *
  * "custom" is processed by a snippet of its own; "api" by a snippet that
  * gets FetchIt the way custom snippets did in 1.x (MODX 2) or 3.x (MODX 3);
@@ -64,7 +67,7 @@ function fixture_plugin($modx, $name, $event, $code)
     }
 }
 
-function fixture_page($modx, $alias, $content, $template = null, $parent = 0, $published = 1)
+function fixture_page($modx, $alias, $content, $template = null, $parent = 0, $published = 1, $context = 'web')
 {
     $class = modx_class('modResource');
     $resource = $modx->getObject($class, ['alias' => $alias]);
@@ -78,13 +81,40 @@ function fixture_page($modx, $alias, $content, $template = null, $parent = 0, $p
         'published' => $published,
         'template' => $template === null ? (int)$modx->getOption('default_template') : (int)$template,
         'parent' => (int)$parent,
-        'context_key' => 'web',
+        'context_key' => $context,
     ]);
     if (!$resource->save() || (int)$resource->get('id') < 1) {
         fixture_fail("Could not save the page {$alias}.");
     }
 
     return (int)$resource->get('id');
+}
+
+/**
+ * A context with the setting fetchit_test_context, its key, which only the
+ * user group $principal may load (0: anonymous visitors).
+ */
+function fixture_context($modx, $key, $principal)
+{
+    $policy = $modx->getObject(modx_class('modAccessPolicy'), ['name' => 'Load Only']);
+    if (!$policy) {
+        fixture_fail('MODX has no access policy "Load Only".');
+    }
+    $rows = [
+        'modContext' => [['key' => $key], ['name' => $key]],
+        'modContextSetting' => [['context_key' => $key, 'key' => 'fetchit_test_context'], ['value' => $key]],
+        'modAccessContext' => [
+            ['target' => $key, 'principal_class' => modx_class('modUserGroup'), 'principal' => $principal],
+            ['authority' => 9999, 'policy' => $policy->get('id')],
+        ],
+    ];
+    foreach ($rows as $class => list($criteria, $fields)) {
+        $object = $modx->getObject(modx_class($class), $criteria) ?: $modx->newObject(modx_class($class));
+        $object->fromArray($criteria + $fields, '', true, true);
+        if (!$object->save()) {
+            fixture_fail("Could not save {$class} of the context {$key}.");
+        }
+    }
 }
 
 fixture_element($modx, 'modChunk', 'tpl.FetchIt.test', 'snippet', <<<'HTML'
@@ -143,7 +173,10 @@ return json_encode([
     'message' => 'Thanks, ' . $email,
     'data' => ['cookies' => $leaked, 'topics' => $topics, 'file' => $file, 'service' => $service,
         // The page the form is processed on; smoke.sh asks for one the visitor may not open.
-        'page' => $modx->resource ? (int)$modx->resource->get('id') : 0],
+        'page' => $modx->resource ? (int)$modx->resource->get('id') : 0,
+        'context' => $modx->context->get('key'),
+        'setting' => $modx->getOption('fetchit_test_context'),
+        'session' => session_id() !== ''],
 ]);
 PHP
 );
@@ -180,6 +213,18 @@ if (strpos($email, 'blocked') === 0) {
 }
 PHP
 );
+
+// Opens a page of another context, as the index.php or a plugin of a site
+// with several contexts does.
+fixture_plugin($modx, 'FetchItTestContext', 'OnHandleRequest', <<<'PHP'
+if (!empty($_GET['fetchit_ctx'])) {
+    $modx->switchContext((string)$_GET['fetchit_ctx']);
+}
+PHP
+);
+
+fixture_context($modx, 'shop', 0);
+fixture_context($modx, 'closed', 1);
 
 fixture_element($modx, 'modSnippet', 'FetchItTestProbe', 'snippet', <<<'PHP'
 // Runs at page render, before anything on the page loads FetchIt: on
@@ -244,6 +289,16 @@ $pages = [
         '[[!FetchIt? &snippet=`FetchItTestHandler` &form=`tpl.FetchIt.test`]]'
     ),
     'unpublished' => fixture_page($modx, 'fetchit-unpublished', '', null, 0, 0),
+    'shop' => fixture_page(
+        $modx,
+        'fetchit-shop',
+        '[[!FetchIt? &snippet=`FetchItTestHandler` &form=`tpl.FetchIt.test`]]',
+        null,
+        0,
+        1,
+        'shop'
+    ),
+    'closed' => fixture_page($modx, 'fetchit-closed', '', null, 0, 1, 'closed'),
     'api' => fixture_page(
         $modx,
         'fetchit-api',
