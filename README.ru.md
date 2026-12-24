@@ -87,7 +87,7 @@ FetchIt бесплатно ставится через Менеджер паке
   <span data-error="email">[[+fi.error.email]]</span>
   <button type="submit">Отправить</button>
 
-  <div role="status" data-success style="display: [[+fi.success:is=`1`:then=``:else=`none`]]">[[+fi.successMessage]]</div>
+  <div role="alert" data-success style="display: [[+fi.success:is=`1`:then=``:else=`none`]]">[[+fi.successMessage]]</div>
   <div role="alert" data-validation-error style="display: [[+fi.validation_error:is=`1`:then=``:else=`none`]]">[[+fi.validation_error_message]]</div>
 </form>
 ```
@@ -360,9 +360,10 @@ form:not([data-fetchit-state="sending"]) [data-upload] {
 
 Когда сервер возвращает ошибки полей, скрипт сообщает о них пользователям скринридеров:
 
-- Фокус переходит на первое поле с ошибкой. Он остаётся на месте, если посетитель за это время увёл его из формы (или его забрало ваше уведомление) и если обработчик `fetchit:error` отменил событие. `&focusError=0` выключает это для формы, если сайт управляет фокусом сам.
-- Поле получает в `aria-describedby` id своего элемента `data-error`; элементу без id скрипт его создаст. Остальные id в атрибуте остаются. Связь убирается вместе с ошибкой.
-- `data-validation-error` получает `role="alert"`, а `data-success` — `role="status"`, если у элемента нет своей роли.
+- Фокус переходит на первое поле с ошибкой, которое может его принять: скрытые пропускаются. Он остаётся на месте, если посетитель за это время увёл его из формы (или его забрало ваше уведомление) и если обработчик отменил `fetchit:after` или `fetchit:error`. `&focusError=0` выключает это для формы, если сайт управляет фокусом сам.
+- Поле получает в `aria-describedby` id своего элемента `data-error`; элементу без id скрипт его создаст. Связь убирается вместе с ошибкой, а id, которые вы прописали там сами, остаются.
+
+Кроме того, при запуске формы `data-validation-error` получает `role="alert"`, а `data-success` — `role="status"`, если у элемента нет своей роли. Некоторые скринридеры не объявляют `status`, который до этого был скрыт; с `role="alert"`, как в чанке-примере, сообщение об успехе объявляется надёжнее.
 
 ## TypeScript
 
@@ -433,6 +434,7 @@ FetchIt 4 это один пакет для MODX 2.8 и MODX 3 вместо ли
 - обрабатывающий сниппет получает в `fields` только отправленную форму: `$_POST` и файлы из `$_FILES`; без GET-параметров и cookies;
 - `fetchit:success` можно отменить: `event.preventDefault()` оставит поля заполненными;
 - повторная отправка, пока идёт запрос, игнорируется;
+- после отправки с ошибками фокус переходит на первое поле с ошибкой; `&focusError=0` это выключает (см. [Доступность ошибок](#доступность-ошибок));
 - `method` и `data-fetchit` ставятся последними атрибутами тега формы.
 
 Полный список изменений — в [CHANGELOG.ru.md](CHANGELOG.ru.md); он же по-английски в [changelog](core/components/fetchit/docs/changelog.txt), который едет в пакете.
