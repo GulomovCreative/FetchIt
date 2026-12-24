@@ -43,7 +43,8 @@
 	const captchaFields = [
 		"cf-turnstile-response",
 		"g-recaptcha-response",
-		"smart-token"
+		"smart-token",
+		"h-captcha-response"
 	];
 	const RECAPTCHA_ACTION = "fetchit";
 	const SCRIPT_WAIT = 1e4;
@@ -253,11 +254,68 @@
 			}
 		};
 	}
+	/**
+	* hCaptcha: a widget in the form, like Turnstile's. When the visitor did not
+	* tick it, the submission starts the check, with a puzzle if it needs one.
+	*/
+	function hcaptcha(form, siteKey) {
+		let widget;
+		let cancel;
+		let gone = false;
+		let box;
+		const load = async () => {
+			const api = await waitFor(() => gone ? null : window.hcaptcha);
+			await new Promise((resolve) => setTimeout(resolve, 10));
+			return gone ? null : api;
+		};
+		const render = (api) => {
+			var _widget2, _box3;
+			return (_widget2 = widget) !== null && _widget2 !== void 0 ? _widget2 : widget = api.render((_box3 = box) !== null && _box3 !== void 0 ? _box3 : box = container(form), { sitekey: siteKey });
+		};
+		load().then((api) => api && render(api)).catch((error) => console.error(error));
+		return {
+			async answer(formData) {
+				const api = await load();
+				if (gone) throw removed();
+				if (!api) throw notLoaded("hCaptcha", "js.hcaptcha.com");
+				const id = render(api);
+				const token = api.getResponse(id) || await withTimeout(new Promise((resolve, reject) => {
+					cancel = reject;
+					api.execute(id, { async: true }).then(({ response }) => resolve(response), (error) => reject(new CaptchaError(`FetchIt: hCaptcha failed: ${String(error)}`)));
+				}), CHALLENGE_WAIT, "hCaptcha");
+				formData.set("h-captcha-response", token);
+			},
+			reset() {
+				if (widget !== void 0) {
+					const id = widget;
+					safely(() => {
+						var _window$hcaptcha;
+						return (_window$hcaptcha = window.hcaptcha) === null || _window$hcaptcha === void 0 ? void 0 : _window$hcaptcha.reset(id);
+					});
+				}
+			},
+			destroy() {
+				gone = true;
+				cancel === null || cancel === void 0 || cancel(removed());
+				if (widget !== void 0) {
+					const id = widget;
+					widget = void 0;
+					safely(() => {
+						var _window$hcaptcha2, _window$hcaptcha2$rem;
+						return (_window$hcaptcha2 = window.hcaptcha) === null || _window$hcaptcha2 === void 0 || (_window$hcaptcha2$rem = _window$hcaptcha2.remove) === null || _window$hcaptcha2$rem === void 0 ? void 0 : _window$hcaptcha2$rem.call(_window$hcaptcha2, id);
+					});
+				}
+				box === null || box === void 0 || box.remove();
+				box = void 0;
+			}
+		};
+	}
 	function createCaptcha(form, config) {
 		switch (config === null || config === void 0 ? void 0 : config.provider) {
 			case "turnstile": return turnstile(form, config.siteKey);
 			case "recaptcha": return recaptcha(config.siteKey);
 			case "smartcaptcha": return smartcaptcha(form, config.siteKey);
+			case "hcaptcha": return hcaptcha(form, config.siteKey);
 			default: return null;
 		}
 	}

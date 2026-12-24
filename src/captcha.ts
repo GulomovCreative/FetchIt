@@ -22,7 +22,7 @@ export class CaptchaError extends Error {
 
 // The fields the providers' answers go in, a widget's own included: an
 // answer is new for each submission, so it is no part of its data.
-export const captchaFields = ['cf-turnstile-response', 'g-recaptcha-response', 'smart-token']
+export const captchaFields = ['cf-turnstile-response', 'g-recaptcha-response', 'smart-token', 'h-captcha-response']
 
 // The reCAPTCHA v3 action the server expects (FetchItCaptcha::RECAPTCHA_ACTION).
 const RECAPTCHA_ACTION = 'fetchit'
@@ -31,7 +31,7 @@ const RECAPTCHA_ACTION = 'fetchit'
 const SCRIPT_WAIT = 10_000
 // How long to wait for an answer: an interactive check takes the visitor a while.
 const ANSWER_WAIT = 30_000
-// SmartCaptcha may show a puzzle; closing it rejects at once.
+// SmartCaptcha and hCaptcha may show a puzzle; closing it rejects at once.
 const CHALLENGE_WAIT = 180_000
 
 /**
@@ -92,6 +92,7 @@ function container (form: HTMLFormElement): HTMLElement {
 
 type Turnstile = NonNullable<Window['turnstile']>
 type SmartCaptcha = NonNullable<Window['smartCaptcha']>
+type HCaptcha = NonNullable<Window['hcaptcha']>
 
 /**
  * Cloudflare Turnstile: a widget in the form, rendered as soon as its script
@@ -269,6 +270,68 @@ function smartcaptcha (form: HTMLFormElement, siteKey: string): Captcha {
   }
 }
 
+/**
+ * hCaptcha: a widget in the form, like Turnstile's. When the visitor did not
+ * tick it, the submission starts the check, with a puzzle if it needs one.
+ */
+function hcaptcha (form: HTMLFormElement, siteKey: string): Captcha {
+  let widget: string | undefined
+  let cancel: ((error: Error) => void) | undefined
+  let gone = false
+  let box: HTMLElement | undefined
+
+  // The script reads its parameters (recaptchacompat) in a timer it starts
+  // after it sets window.hcaptcha; a widget rendered before that ignores them.
+  const load = async () => {
+    const api = await waitFor(() => gone ? null : window.hcaptcha)
+    await new Promise(resolve => setTimeout(resolve, 10))
+    return gone ? null : api
+  }
+
+  const render = (api: HCaptcha): string => widget ??= api.render(box ??= container(form), { sitekey: siteKey })
+  load().then(api => api && render(api)).catch(error => console.error(error))
+
+  return {
+    async answer (formData) {
+      const api = await load()
+      if (gone) {
+        throw removed()
+      }
+      if (!api) {
+        throw notLoaded('hCaptcha', 'js.hcaptcha.com')
+      }
+      const id = render(api)
+      const token = api.getResponse(id) || await withTimeout(new Promise<string>((resolve, reject) => {
+        cancel = reject
+        // Rejects with a code, e.g. challenge-closed or network-error.
+        api.execute(id, { async: true }).then(
+          ({ response }) => resolve(response),
+          (error: unknown) => reject(new CaptchaError(`FetchIt: hCaptcha failed: ${String(error)}`)),
+        )
+      }), CHALLENGE_WAIT, 'hCaptcha')
+      formData.set('h-captcha-response', token)
+    },
+    reset () {
+      if (widget !== undefined) {
+        const id = widget
+        safely(() => window.hcaptcha?.reset(id))
+      }
+    },
+    destroy () {
+      gone = true
+      // The submission waiting for the answer ends now, not at the timeout.
+      cancel?.(removed())
+      if (widget !== undefined) {
+        const id = widget
+        widget = undefined
+        safely(() => window.hcaptcha?.remove?.(id))
+      }
+      box?.remove()
+      box = undefined
+    },
+  }
+}
+
 export function createCaptcha (form: HTMLFormElement, config: CaptchaConfig | null | undefined): Captcha | null {
   switch (config?.provider) {
     case 'turnstile':
@@ -277,6 +340,8 @@ export function createCaptcha (form: HTMLFormElement, config: CaptchaConfig | nu
       return recaptcha(config.siteKey)
     case 'smartcaptcha':
       return smartcaptcha(form, config.siteKey)
+    case 'hcaptcha':
+      return hcaptcha(form, config.siteKey)
     default:
       return null
   }

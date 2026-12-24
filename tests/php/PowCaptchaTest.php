@@ -213,6 +213,8 @@ class PowCaptchaTest extends TestCase
                 '{"success":true,"challenge_ts":"2026-09-24T10:00:00Z","hostname":"example.com","score":0.9,"action":"fetchit"}'],
             'smartcaptcha' => ['smartcaptcha', 'smart-token', 'https://smartcaptcha.yandexcloud.net/validate', 'token', 'ip',
                 '{"status":"ok","message":"","host":"example.com"}'],
+            'hcaptcha' => ['hcaptcha', 'h-captcha-response', 'https://api.hcaptcha.com/siteverify', 'response', 'remoteip',
+                '{"success":true,"challenge_ts":"2026-12-24T10:00:00.000Z","hostname":"example.com","credit":false}'],
         ];
     }
 
@@ -265,6 +267,8 @@ class PowCaptchaTest extends TestCase
             'a wrong Turnstile secret' => ['turnstile', ['status' => 400, 'body' => '{"success":false,"error-codes":["invalid-input-secret"]}'], 'turnstile answered HTTP 400'],
             'a wrong reCAPTCHA secret' => ['recaptcha', '{"success":false,"error-codes":["invalid-input-secret"]}', 'recaptcha does not accept fetchit.captcha.secret_key'],
             'a wrong SmartCaptcha secret' => ['smartcaptcha', ['status' => 403, 'body' => '{"status":"failed","message":"Authentication failed. Invalid secret."}'], 'Invalid secret'],
+            'a wrong hCaptcha secret' => ['hcaptcha', '{"success":false,"error-codes":["sitekey-secret-mismatch"]}', 'hcaptcha does not accept fetchit.captcha.secret_key'],
+            'a test key of hCaptcha with a real one' => ['hcaptcha', '{"success":false,"error-codes":["not-using-dummy-secret"]}', 'hcaptcha does not accept fetchit.captcha.secret_key'],
         ];
     }
 
@@ -291,6 +295,7 @@ class PowCaptchaTest extends TestCase
             'recaptcha low score' => ['recaptcha', '{"success":true,"score":0.3,"action":"fetchit"}'],
             'recaptcha other action' => ['recaptcha', '{"success":true,"score":0.9,"action":"login"}'],
             'recaptcha without an action (a v2 key)' => ['recaptcha', '{"success":true,"score":0.9}'],
+            'hcaptcha refused' => ['hcaptcha', '{"success":false,"error-codes":["already-seen-response"]}'],
             'smartcaptcha refused' => ['smartcaptcha', '{"status":"failed","message":"Token invalid"}'],
             'smartcaptcha, an answer in the shape of Turnstile' => ['smartcaptcha', '{"success":true}'],
         ];
@@ -328,7 +333,7 @@ class PowCaptchaTest extends TestCase
     public function misconfigurations()
     {
         return [
-            'a typo' => [['fetchit.captcha' => 'recapcha'], 'fetchit.captcha is "recapcha", not one of turnstile, recaptcha, smartcaptcha'],
+            'a typo' => [['fetchit.captcha' => 'recapcha'], 'fetchit.captcha is "recapcha", not one of turnstile, recaptcha, smartcaptcha, hcaptcha'],
             'no secret key' => [['fetchit.captcha.secret_key' => ''], 'fetchit.captcha.site_key or fetchit.captcha.secret_key is empty'],
             'no site key' => [['fetchit.captcha.site_key' => ' '], 'fetchit.captcha.site_key or fetchit.captcha.secret_key is empty'],
         ];

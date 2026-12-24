@@ -25,5 +25,11 @@ interface Window {
     destroy?(widget: number): void;
     subscribe?(widget: number, event: string, callback: (detail?: unknown) => void): () => void;
   };
+  hcaptcha?: {
+    render(element: HTMLElement, options: { sitekey: string }): string;
+    execute(widget: string, options: { async: true }): Promise<{ response: string }>;
+    getResponse(widget: string): string;
+    reset(widget: string): void;
+    remove?(widget: string): void;
+  };
 }
-

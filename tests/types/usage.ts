@@ -145,8 +145,8 @@ FetchIt.create({ actionUrl: '/assets/components/fetchit/action.php', pageId: 1 }
 FetchIt.create({ action: 'abc', pageId: 1 })
 // @ts-expect-error The page is required.
 FetchIt.create({ action: 'abc', actionUrl: '/a' })
-// @ts-expect-error One of the three providers.
-FetchIt.create({ action: 'abc', actionUrl: '/a', pageId: 1, captcha: { provider: 'hcaptcha', siteKey: 'key' } })
+// @ts-expect-error One of the four providers.
+FetchIt.create({ action: 'abc', actionUrl: '/a', pageId: 1, captcha: { provider: 'geetest', siteKey: 'key' } })
 
 const answer: unknown = JSON.parse('{"success":true}')
 if (FetchIt.isResponse(answer)) {
