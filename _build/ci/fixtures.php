@@ -220,7 +220,8 @@ PHP
 // number in its next answer.
 fixture_plugin($modx, 'FetchItTestAfter', 'OnFetchItAfterProcess', <<<'PHP'
 if ($properties['snippet'] === 'FetchItTestCounter' && $response['success'] === true) {
-    $modx->cacheManager->set('fetchit-test-after', (int)$modx->cacheManager->get('fetchit-test-after') + 1);
+    $after = (int)$modx->cacheManager->get('fetchit-test-after') + 1;
+    $modx->cacheManager->set('fetchit-test-after', $after);
 }
 PHP
 );
