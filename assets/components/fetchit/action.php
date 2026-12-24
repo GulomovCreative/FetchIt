@@ -20,22 +20,19 @@ if (is_object($modx->services)) {
 $modx->setLogLevel(modX::LOG_LEVEL_ERROR);
 $modx->setLogTarget('FILE');
 
-// Switch context if need
-if (!empty($_REQUEST['pageId'])) {
-    if ($resource = $modx->getObject('modResource', (int)$_REQUEST['pageId'])) {
-        if ($resource->get('context_key') != 'web') {
-            $modx->switchContext($resource->get('context_key'));
-        }
-        $modx->resource = $resource;
-    }
+// Before FetchIt::service(), which reads the settings and the lexicon of the
+// context. A key that cannot be of a form is refused below without it.
+if (!empty($_REQUEST['pageId']) && !empty($_SERVER['HTTP_X_FETCHIT_ACTION']) && FetchIt::isAction($_SERVER['HTTP_X_FETCHIT_ACTION'])) {
+    FetchIt::openPage($modx, (int)$_REQUEST['pageId']);
 }
 
 $FetchIt = FetchIt::service($modx);
 
-if (empty($_POST)) {
+if ($refused = $FetchIt->refuseRequest($_SERVER, $_POST, $_FILES)) {
+    http_response_code($refused['status']);
+    echo $refused['body'];
+} elseif (empty($_POST)) {
     $modx->sendRedirect($modx->makeUrl($modx->getOption('site_start'), '', '', 'full'));
-} elseif (empty($_SERVER['HTTP_X_FETCHIT_ACTION'])) {
-    echo $FetchIt->error('fetchit_err_action_ns');
 } elseif (!empty($_SERVER['HTTP_X_FETCHIT_EXCHANGE'])) {
     // A page from a full-page cache asks for a fresh token (fetchit.page_cache).
     // POST only (a GET has no fields and is redirected above): proxies and

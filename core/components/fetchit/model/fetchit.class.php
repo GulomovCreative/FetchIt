@@ -167,6 +167,41 @@ class FetchIt
 
 
     /**
+     * Make the page of a form (pageId of the request) the current resource,
+     * in its context, when the visitor may open it: the checks of
+     * modRequest::getResource(), so a manager can send a form of an
+     * unpublished page. Otherwise the context stays as it was, with no
+     * resource, as without a pageId.
+     *
+     * @param modX $modx
+     * @param int $id
+     */
+    public static function openPage($modx, $id)
+    {
+        $resource = $modx->getObject('modResource', $id);
+        if (!$resource || $resource->get('deleted')) {
+            return;
+        }
+
+        // The user and the permissions are those of the context of the page.
+        $previous = $modx->context->get('key');
+        $context = $resource->get('context_key');
+        if ($context !== $previous && !$modx->switchContext($context)) {
+            return;
+        }
+
+        // Without a session of MODX hasPermission() allows everything.
+        $published = $resource->get('published')
+            || ($modx->getSessionState() === modX::SESSION_STATE_INITIALIZED && $modx->hasPermission('view_unpublished'));
+        if ($published && $resource->checkPolicy('view')) {
+            $modx->resource = $resource;
+        } elseif ($context !== $previous) {
+            $modx->switchContext($previous);
+        }
+    }
+
+
+    /**
      * @param modX $modx
      * @param array $config
      */
@@ -296,6 +331,38 @@ class FetchIt
         $method = $refused['status'] === 'success' ? 'success' : 'error';
 
         return $this->$method($refused['message']);
+    }
+
+
+    /**
+     * The answer to a request of action.php that cannot be a submission of a
+     * form, before anything looks for the form: no key, a key of a wrong
+     * format, or a body over post_max_size, for which PHP leaves $_POST and
+     * $_FILES empty. Null for any other request, one without a body too.
+     *
+     * @param array $server $_SERVER
+     * @param array $post $_POST
+     * @param array $files $_FILES
+     *
+     * @return array|null status (HTTP) and body (JSON)
+     */
+    public function refuseRequest(array $server, array $post, array $files)
+    {
+        $action = isset($server['HTTP_X_FETCHIT_ACTION']) ? $server['HTTP_X_FETCHIT_ACTION'] : '';
+        $length = isset($server['CONTENT_LENGTH']) ? (int)$server['CONTENT_LENGTH'] : 0;
+        $tooLarge = !$post && !$files && $action !== '' && $length > 0;
+        if (!$post && !$tooLarge) {
+            return null;
+        }
+
+        if ($action === '') {
+            return ['status' => 200, 'body' => $this->json($this->error('fetchit_err_action_ns'))];
+        }
+        if (!self::isAction($action)) {
+            return ['status' => 200, 'body' => $this->json($this->error('fetchit_err_action_nf'))];
+        }
+
+        return $tooLarge ? ['status' => 413, 'body' => $this->json($this->error('fetchit_err_too_large'))] : null;
     }
 
 
