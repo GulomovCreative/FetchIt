@@ -315,6 +315,53 @@ class FetchItTest extends TestCase
         $this->assertSame(['snippet' => 'FormIt'], $_SESSION['FetchIt']['abc']);
     }
 
+    /**
+     * session_id() cannot change once PHPUnit has printed anything.
+     *
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
+    public function testTheSessionKeepsTheFormsShownLast()
+    {
+        $this->withSession();
+        foreach (range(1, FetchIt::SESSION_FORMS) as $i) {
+            $_SESSION['FetchIt']['form' . $i] = ['snippet' => 'FormIt'];
+        }
+
+        // Shown again, form1 is the newest; the new form pushes out form2.
+        $this->fetchit()->storeActionProperties('form1', ['snippet' => 'FormIt']);
+        $this->fetchit()->storeActionProperties('new', ['snippet' => 'FormIt']);
+
+        $this->assertCount(FetchIt::SESSION_FORMS, $_SESSION['FetchIt']);
+        $this->assertArrayNotHasKey('form2', $_SESSION['FetchIt']);
+        $this->assertSame(['form3', 'form1', 'new'], [
+            array_keys($_SESSION['FetchIt'])[0],
+            array_keys($_SESSION['FetchIt'])[FetchIt::SESSION_FORMS - 2],
+            array_keys($_SESSION['FetchIt'])[FetchIt::SESSION_FORMS - 1],
+        ]);
+    }
+
+    /**
+     * session_id() cannot change once PHPUnit has printed anything.
+     *
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
+    public function testEveryFormOfOnePageStaysInTheSession()
+    {
+        // E.g. a catalog with a form in every card: all of them must work.
+        $this->withSession();
+        $_SESSION['FetchIt']['old'] = ['snippet' => 'FormIt'];
+
+        foreach (range(1, FetchIt::SESSION_FORMS + 10) as $i) {
+            $this->fetchit()->storeActionProperties('form' . $i, ['snippet' => 'FormIt']);
+        }
+
+        $this->assertCount(FetchIt::SESSION_FORMS + 10, $_SESSION['FetchIt']);
+        $this->assertArrayHasKey('form1', $_SESSION['FetchIt']);
+        $this->assertArrayNotHasKey('old', $_SESSION['FetchIt']);
+    }
+
     public function testUnknownActionHasNoProperties()
     {
         $this->assertNull($this->fetchit()->loadActionProperties('missing'));
