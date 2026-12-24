@@ -861,7 +861,6 @@ class FetchIt implements FetchItInstance {
         field.classList.remove(...this.inputInvalidClasses);
       }
       field.removeAttribute('aria-invalid');
-      // field.setCustomValidity('');
     });
 
     const errors = this.getErrors(name);
@@ -892,10 +891,6 @@ class FetchIt implements FetchItInstance {
         field.classList.add(...this.inputInvalidClasses);
       }
       field.setAttribute('aria-invalid', 'true');
-      // if (!this.form.noValidate) {
-      //   field.setCustomValidity(FetchIt.sanitizeHTML(message));
-      //   field.reportValidity();
-      // }
     });
 
     if (this.customInvalidClasses) {
