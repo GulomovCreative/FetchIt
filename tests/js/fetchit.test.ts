@@ -84,15 +84,16 @@ class FakeRequest {
   sentHeaders = new Headers()
   upload: { onprogress?: (event: { loaded: number, total: number }) => void } = {}
   onload?: () => void
-  onerror?: () => void
-  onabort?: () => void
+  onerror?: (event: { type: string }) => void
+  onabort?: (event: { type: string }) => void
+  ontimeout?: (event: { type: string }) => void
   method = ''
   url = ''
   body?: FormData
   status = 0
   responseURL = ''
   response?: ArrayBuffer
-  answerHeaders = ''
+  answerHeaders: Record<string, string> = {}
 
   open (method: string, url: string) {
     this.method = method
@@ -109,14 +110,14 @@ class FakeRequest {
   }
 
   abort () {
-    this.onabort?.()
+    this.onabort?.({ type: 'abort' })
   }
 
-  getAllResponseHeaders () {
-    return this.answerHeaders
+  getResponseHeader (name: string) {
+    return this.answerHeaders[name] ?? null
   }
 
-  answer (body: unknown, status = 200, headers = '') {
+  answer (body: unknown, status = 200, headers: Record<string, string> = {}) {
     this.status = status
     this.responseURL = this.url
     this.response = new TextEncoder().encode(typeof body === 'string' ? body : JSON.stringify(body)).buffer
@@ -3239,7 +3240,10 @@ describe('a form with files', () => {
     FetchIt.create(config())
     const fetch = respond(sent)
     const details: FetchItProgressDetail[] = []
-    on('fetchit:progress', event => details.push(event.detail as FetchItProgressDetail))
+    on('fetchit:progress', event => {
+      expect(event.cancelable).toBe(false)
+      details.push(event.detail as FetchItProgressDetail)
+    })
 
     await submit(form)
     const [request] = FakeRequest.all
@@ -3277,7 +3281,7 @@ describe('a form with files', () => {
     FetchIt.create(config())
 
     await submit(form)
-    FakeRequest.all[0].answer({ success: false, message: 'Expired', data: [] }, 403, 'x-fetchit-refused: token\r\nx-fetchit-token: next:1\r\n')
+    FakeRequest.all[0].answer({ success: false, message: 'Expired', data: [] }, 403, { 'X-FetchIt-Refused': 'token', 'X-FetchIt-Token': 'next:1' })
     await settle()
 
     expect(FakeRequest.all).toHaveLength(2)
@@ -3300,6 +3304,23 @@ describe('a form with files', () => {
     }
   })
 
+  // Chromium fires timeout on its own when a connection goes dead.
+  it.each(['error', 'abort', 'timeout'] as const)('gives the form back when the request ends in %s', async type => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const form = mountForm()
+    FetchIt.create(config({ requestErrorMessage: 'Could not send' }))
+    const errors: unknown[] = []
+    on('fetchit:error', event => errors.push((event.detail as FetchItErrorDetail).error))
+
+    await submit(form)
+    FakeRequest.all[0][`on${type}`]!({ type })
+    await settle()
+
+    expect(errors).toEqual([new TypeError(`FetchIt: could not send the form to ${actionUrl} (${type})`)])
+    expect(element(form, '[data-validation-error]').textContent).toBe('Could not send')
+    expect(field(form, 'email').disabled).toBe(false)
+  })
+
   it('retries a dropped connection and a 503, then a timeout stops it', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.useFakeTimers()
@@ -3309,7 +3330,7 @@ describe('a form with files', () => {
 
       form.dispatchEvent(new Event('submit', { cancelable: true }))
       await vi.advanceTimersByTimeAsync(0)
-      FakeRequest.all[0].onerror!()
+      FakeRequest.all[0].onerror!({ type: 'error' })
       await vi.advanceTimersByTimeAsync(1000)
       FakeRequest.all[1].answer('<html>', 503)
       // The body is read outside the fake timers.

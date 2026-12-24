@@ -701,8 +701,8 @@
 		}
 	};
 	/**
-	* A request that brought no answer: fetch() rejected or the connection
-	* dropped while the body was read (error), or the timeout ran out (a
+	* A request that brought no answer: fetch() or upload() rejected, or the
+	* connection dropped while the body was read (error), or the timeout ran out (a
 	* TimeoutError). The attempt may be retried.
 	*/
 	var NoAnswer = class {
@@ -744,8 +744,8 @@
 		return formData;
 	}
 	/**
-	* Whether a file was chosen: a file field left empty gives an empty file
-	* without a name.
+	* Whether the data has a file, chosen in a field or added in fetchit:before:
+	* a file field left empty gives an empty file without a name.
 	*/
 	function hasFiles(formData) {
 		return Array.from(formData.values()).some((value) => typeof value !== "string" && value.name !== "");
@@ -967,7 +967,7 @@
 			(_this$captcha3 = this.captcha) === null || _this$captcha3 === void 0 || _this$captcha3.destroy();
 		}
 		/**
-		* fetch() rejected (network error), the body was not a FetchIt answer
+		* The request failed (network error), the body was not a FetchIt answer
 		* (a PHP error page, HTML after a redirect, JSON from a firewall),
 		* handling the answer threw, or the captcha gave no answer to send: tell
 		* the visitor instead of failing silently. An HTTP error status with a
@@ -1157,7 +1157,10 @@
 		/**
 		* fetch() of a form with files through XMLHttpRequest: fetch() does not
 		* tell how much of the body is sent (fetchit:progress). It resolves when
-		* the whole answer came, and rejects as fetch() does.
+		* the whole answer came, so a connection dropped in the middle of the
+		* answer rejects too and the new token in its headers is lost: the next
+		* submission is refused and sent once more by attempt(). An abort rejects
+		* as a failed connection does; post() tells a timeout apart.
 		*/
 		upload(formData, init) {
 			return new Promise((resolve, reject) => {
@@ -1175,20 +1178,13 @@
 						fetchit: this
 					}, false);
 				};
-				xhr.onload = () => {
-					const headers = new Headers();
-					xhr.getAllResponseHeaders().trim().split(/[\r\n]+/).filter(Boolean).forEach((line) => {
-						const colon = line.indexOf(":");
-						headers.append(line.slice(0, colon), line.slice(colon + 1).trim());
-					});
-					resolve({
-						status: xhr.status,
-						url: xhr.responseURL,
-						headers,
-						json: () => new Response(xhr.response).json()
-					});
-				};
-				xhr.onerror = xhr.onabort = () => reject(/* @__PURE__ */ new TypeError("FetchIt: the connection failed"));
+				xhr.onload = () => resolve({
+					status: xhr.status,
+					url: xhr.responseURL,
+					headers: { get: (name) => xhr.getResponseHeader(name) },
+					json: () => new Response(xhr.response).json()
+				});
+				xhr.onerror = xhr.onabort = xhr.ontimeout = ({ type }) => reject(/* @__PURE__ */ new TypeError(`FetchIt: could not send the form to ${this.request.url} (${type})`));
 				(_init$signal = init.signal) === null || _init$signal === void 0 || _init$signal.addEventListener("abort", () => xhr.abort());
 				xhr.send(formData);
 			});
