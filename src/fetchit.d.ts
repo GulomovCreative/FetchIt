@@ -196,7 +196,8 @@ interface FetchItRetryDetail extends FetchItBeforeDetail {
   /** The number of this retry, from 1 (the first attempt is not one) */
   attempt: number;
   /**
-   * Why the attempt failed: the error of fetch(), an Error whose name is
+   * Why the attempt failed: a TypeError when the connection failed (that of
+   * fetch(), or FetchIt's own for a form with files), an Error whose name is
    * 'TimeoutError' when the timeout ran out, or an Error for an answer that
    * is not FetchIt's or that the form is still processed
    */
@@ -205,8 +206,9 @@ interface FetchItRetryDetail extends FetchItBeforeDetail {
 
 /**
  * fetchit:progress, not cancelable: a part of the body of a form with files
- * was sent. Once loaded equals total, the answer is still to come. A retry
- * counts from the start.
+ * was sent. Once loaded equals total, the answer is still to come. A form
+ * sent again counts from the start: on a retry, and when the server asked for
+ * a new token or more proof of work (without fetchit:retry).
  */
 interface FetchItProgressDetail extends FetchItBeforeDetail {
   /** Bytes sent so far, the other fields of the form included */
