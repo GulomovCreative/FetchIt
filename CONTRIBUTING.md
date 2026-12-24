@@ -12,7 +12,8 @@ Issues and pull requests are welcome in English or Russian.
 The environment, the local sites, the checks and how the component works are described in [Development](README.md#development) ([на русском](README.ru.md#разработка)).
 
 - Branch off `master` and open the pull request into it.
-- Write commit messages as [conventional commits](https://www.conventionalcommits.org/) in English with a capitalized subject: `fix: Check the key of a request`. The release notes are built from them.
+- Write commit messages as [conventional commits](https://www.conventionalcommits.org/) in English with a capitalized subject: `fix: Check the key of a request`. The release notes are built from the `feat`, `fix`, `perf` and `refactor` commits.
 - After changing `src/`, run `npm run build` and commit the built files: CI compares them with the sources.
 - Add a test for a fix or a new feature.
-- Describe a change that users will notice under `## [Unreleased]` in `core/components/fetchit/docs/changelog.txt` and, if you can, in `CHANGELOG.ru.md`. The same goes for `README.md` and `README.ru.md`.
+- Describe a change that users will notice in `core/components/fetchit/docs/changelog.txt` under `## [Unreleased]` and, if you can, in `CHANGELOG.ru.md` under `## [Не выпущено]`. Add the section at the top if there is none.
+- If the change affects what the README describes, update `README.md` and, if you can, `README.ru.md`.
