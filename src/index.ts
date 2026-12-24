@@ -1259,7 +1259,8 @@ class FetchIt implements FetchItInstance {
 
   /**
    * Handle the forms of the page and those inserted later, and forget the
-   * removed ones: the bootstrap of the page calls it on DOMContentLoaded.
+   * removed ones: start() or the inline code of the page calls it on
+   * DOMContentLoaded.
    */
   static observe (options: FetchItObserveOptions = {}) {
     // Applied on every call (it changes nothing the second time), so a
@@ -1394,3 +1395,47 @@ class FetchIt implements FetchItInstance {
 }
 
 window.FetchIt = FetchIt
+
+/**
+ * Start the forms of the page with the options in the tag of the script, so
+ * no inline code is needed, which a Content-Security-Policy may block. The
+ * tag has no options on a page cached before they were added, and the inline
+ * code of a page that has its own takes them away: that code starts the forms.
+ */
+function start () {
+  const script = document.querySelector('script[data-fetchit-options]');
+  if (!script) {
+    return;
+  }
+  const name = script.getAttribute('data-fetchit-class') || 'FetchIt';
+  const Class = name.split('.').reduce<any>((value, key) => value?.[key], window) as typeof FetchIt | undefined;
+  if (!Class || (typeof Class.observe !== 'function' && typeof Class.create !== 'function')) {
+    console.error(`FetchIt: ${name} is not loaded; check that its script loads and the setting fetchit.frontend.js.classname. Where a Content-Security-Policy blocks inline scripts, the class must be a property of window: window.${name} = ${name}`);
+    return;
+  }
+  // A class of the site without observe(), or with a create() of its own
+  // (FetchIt 4.0): one create() per form key, as the inline code does.
+  if (typeof Class.create === 'function' && (typeof Class.observe !== 'function'
+    || (Class !== window.FetchIt && Object.prototype.hasOwnProperty.call(Class, 'create')))) {
+    const actions = new Set<string>();
+    document.querySelectorAll<HTMLFormElement>(`form[${FetchIt.configAttribute}]`).forEach(form => {
+      const config = FetchIt.readConfig(form);
+      if (!config || actions.has(config.action)) {
+        return;
+      }
+      actions.add(config.action);
+      try {
+        Class.create(config);
+      } catch (error) {
+        console.error('FetchIt: could not start the form; it is sent without FetchIt', form, error);
+      }
+    });
+  }
+  if (typeof Class.observe === 'function') {
+    Class.observe(JSON.parse(script.getAttribute('data-fetchit-options')!));
+  }
+}
+
+// On document, not window: the listeners of the site on window find the
+// forms started, as they did with the inline code.
+document.addEventListener('DOMContentLoaded', start);

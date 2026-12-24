@@ -1,4 +1,5 @@
 <script>
+document.querySelectorAll('script[data-fetchit-options]').forEach(script => script.removeAttribute('data-fetchit-options'));
 window.addEventListener('DOMContentLoaded', () => {
   let FetchItClass;
   let missing;

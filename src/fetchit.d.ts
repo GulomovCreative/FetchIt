@@ -321,9 +321,9 @@ interface FetchItStatic {
   readonly powField: string;
   /**
    * Handle the forms of the page and the ones inserted later (a modal
-   * loaded over AJAX, pdoPage, mFilter2), and destroy removed ones. The
-   * bootstrap of the page calls it on DOMContentLoaded; calling it again
-   * only applies the notifier options.
+   * loaded over AJAX, pdoPage, mFilter2), and destroy removed ones. It is
+   * called on DOMContentLoaded; calling it again only applies the notifier
+   * options.
    */
   observe(options?: FetchItObserveOptions): void;
   /**

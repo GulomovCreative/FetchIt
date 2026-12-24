@@ -830,8 +830,27 @@ class FetchIt
 
 
     /**
+     * The options the script starts the forms with, as JSON.
+     *
+     * @return string
+     */
+    protected function scriptOptions()
+    {
+        return $this->encode([
+            'defaultNotifier' => (bool)$this->config['default_notifier'],
+            'notifierCloseLabel' => $this->config['default_notifier'] ? $this->lexiconOrEmpty('fetchit_notifier_close') : '',
+        ], 'the notifier options') ?: '{}';
+    }
+
+
+    /**
      * The inline code that starts the forms of the page once the deferred
-     * scripts have run: tests/fixtures/bootstrap.html is its output for the
+     * scripts have run, for a class or a script of the site: only inline
+     * code sees a top-level "class" declaration, and a script of the site
+     * may not start the forms itself. It takes the options from the tag of
+     * the script, so the forms are not started twice; where a
+     * Content-Security-Policy blocks it, they stay there and the script
+     * starts the forms. tests/fixtures/bootstrap.html is its output for the
      * class name Forms. The class may be a window property, a top-level
      * "class" declaration (no window property) or a dotted name. Without
      * the script (blocked, failed, a misspelt class name) the forms fall
@@ -840,18 +859,16 @@ class FetchIt
      * of its own (written for FetchIt 4.0), gets one create() per form key
      * first, as before.
      *
+     * @param string $classname
+     * @param string $options JSON of scriptOptions()
+     *
      * @return string
      */
-    protected function bootstrapScript()
+    protected function bootstrapScript($classname, $options)
     {
-        $classname = trim($this->modx->getOption('fetchit.frontend.js.classname', null, 'FetchIt', true));
-        $options = $this->encode([
-            'defaultNotifier' => (bool)$this->config['default_notifier'],
-            'notifierCloseLabel' => $this->config['default_notifier'] ? $this->lexiconOrEmpty('fetchit_notifier_close') : '',
-        ], 'the notifier options') ?: '{}';
-
         return <<<HTML
 <script>
+document.querySelectorAll('script[data-fetchit-options]').forEach(script => script.removeAttribute('data-fetchit-options'));
 window.addEventListener('DOMContentLoaded', () => {
   let FetchItClass;
   let missing;
@@ -905,8 +922,8 @@ HTML;
 
     /**
      * Called by the plugin at OnWebPagePrerender: add the frontend script,
-     * the script of the captcha provider and the bootstrap that starts the
-     * forms to <head> once, if loadScript() ran in this request or the page
+     * with the options it starts the forms with, and the script of the
+     * captcha provider to <head> once, if loadScript() ran in this request or the page
      * has the SCRIPT_MARKER of FetchItScript, which is taken out. A
      * fragment without <head> and <body> gets nothing. The built-in
      * notifier is part of the frontend script.
@@ -961,10 +978,17 @@ HTML;
             return;
         }
 
+        $js = str_replace('[[+assetsUrl]]', $this->config['assetsUrl'], $js);
+        $classname = trim($this->modx->getOption('fetchit.frontend.js.classname', null, 'FetchIt', true));
+        $options = $this->scriptOptions();
         $assets = [
-            '<script src="' . $this->withVersion(str_replace('[[+assetsUrl]]', $this->config['assetsUrl'], $js)) . '" defer></script>',
-            $this->bootstrapScript(),
+            '<script src="' . $this->withVersion($js) . '" defer data-fetchit-class="' . htmlspecialchars($classname, ENT_QUOTES, 'UTF-8')
+                . '" data-fetchit-options="' . htmlspecialchars($options, ENT_QUOTES, 'UTF-8') . '"></script>',
         ];
+        $bundled = [$this->config['assetsUrl'] . 'js/fetchit.js', $this->config['assetsUrl'] . 'js/fetchit.min.js'];
+        if ($classname !== 'FetchIt' || !in_array(preg_replace('/[?#].*/s', '', $js), $bundled, true)) {
+            $assets[] = $this->bootstrapScript($classname, $options);
+        }
 
         // The script of the captcha provider, before FetchIt's (both defer).
         if ($captcha = $this->guard()->activeCaptcha()) {

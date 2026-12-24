@@ -601,7 +601,7 @@ class FetchItTest extends TestCase
         $html = $this->render("<html><head>\n<title>T</title>\n<script src=\"/app.js\"></script>\n</head><body></body></html>");
 
         $this->assertMatchesRegularExpression(
-            '#<script src="/assets/components/fetchit/js/fetchit\.js\?v=[^"]+" defer></script>\n<script>\nwindow\.addEventListener.*?</script>\s*<script src="/app\.js">#s',
+            '#<script src="/assets/components/fetchit/js/fetchit\.js\?v=[^"]+" defer data-fetchit-class="FetchIt" data-fetchit-options="[^"]+"></script>\s*<script src="/app\.js">#',
             $html
         );
     }
@@ -610,7 +610,7 @@ class FetchItTest extends TestCase
     {
         $html = $this->render('<html><head><title>T</title></head><body></body></html>');
 
-        $this->assertMatchesRegularExpression('#fetchit\.js\?v=[^"]+" defer></script>\n<script>\nwindow\.addEventListener.*?</script>\n</head>#s', $html);
+        $this->assertMatchesRegularExpression('#fetchit\.js\?v=[^"]+" defer data-fetchit-class="FetchIt" data-fetchit-options="[^"]+"></script>\n</head>#', $html);
     }
 
     public function testTheNotifierNeedsNoFilesOfItsOwn()
@@ -620,7 +620,7 @@ class FetchItTest extends TestCase
             'fetchit.frontend.default.notifier' => true,
         ]);
 
-        $this->assertSame(2, substr_count($html, '<script'));
+        $this->assertSame(1, substr_count($html, '<script'));
         $this->assertStringNotContainsString('<link', $html);
     }
 
@@ -682,7 +682,6 @@ class FetchItTest extends TestCase
         $html = $this->render("<html><head></head><body>{$marker}</body></html>", [], false);
         // Asked for twice, by the call and by its marker: added once.
         $this->assertSame(1, substr_count($html, 'js/fetchit.js'));
-        $this->assertSame(1, substr_count($html, 'DOMContentLoaded'));
         $this->assertStringNotContainsString($marker, $html);
     }
 
@@ -745,7 +744,7 @@ class FetchItTest extends TestCase
 
         $this->fetchit()->registerScript();
 
-        $this->assertStringContainsString('/js/fetchit.js?v=4.0.0" defer></script>', $this->modx->resource->_output);
+        $this->assertStringContainsString('/js/fetchit.js?v=4.0.0" defer ', $this->modx->resource->_output);
     }
 
     public function testMarkerIsRemovedThroughAResourceWrapperWithoutAHead()
@@ -792,14 +791,14 @@ class FetchItTest extends TestCase
     {
         $html = $this->render('<HTML><HEAD prefix="og: x"><SCRIPT src="/a.js"></SCRIPT></HEAD></HTML>');
 
-        $this->assertMatchesRegularExpression('#<HEAD prefix="og: x"><script src="[^"]+fetchit\.js[^"]*" defer></script>\n<script>\nwindow.*?</script>\s*<SCRIPT src="/a\.js">#s', $html);
+        $this->assertMatchesRegularExpression('#<HEAD prefix="og: x"><script src="[^"]+fetchit\.js[^"]*" defer data-fetchit-class="FetchIt" data-fetchit-options="[^"]+"></script>\s*<SCRIPT src="/a\.js">#', $html);
     }
 
     public function testScriptsInTheBodyDoNotCount()
     {
         $html = $this->render('<html><head><title>T</title></head><body><script src="/b.js"></script></body></html>');
 
-        $this->assertMatchesRegularExpression('#fetchit\.js[^"]*" defer></script>\n<script>\nwindow.*?</script>\s*</head>#s', $html);
+        $this->assertMatchesRegularExpression('#fetchit\.js[^"]*" defer data-fetchit-class="FetchIt" data-fetchit-options="[^"]+"></script>\s*</head>#', $html);
     }
 
     /**
@@ -895,7 +894,7 @@ class FetchItTest extends TestCase
 
     private function bootstrap($html)
     {
-        $this->assertSame(1, preg_match('#<script>\nwindow\.addEventListener\(\'DOMContentLoaded\'.*?</script>#s', $html, $match), $html);
+        $this->assertSame(1, preg_match('#<script>\n.*?</script>#s', $html, $match), $html);
 
         return $match[0];
     }
@@ -918,8 +917,31 @@ class FetchItTest extends TestCase
 
         $html = $this->render('<html><head></head><body></body></html>');
 
-        $this->assertSame(1, substr_count($html, 'DOMContentLoaded'));
-        $this->assertStringContainsString('const options = {"defaultNotifier":false,"notifierCloseLabel":""};', $this->bootstrap($html));
+        $this->assertSame(1, substr_count($html, '<script'), 'no inline code for a Content-Security-Policy to block');
+        $this->assertSame(['defaultNotifier' => false, 'notifierCloseLabel' => ''], $this->options($html));
+    }
+
+    private function options($html)
+    {
+        $this->assertSame(1, preg_match('#data-fetchit-options="([^"]*)"#', $html, $match), $html);
+
+        return json_decode(html_entity_decode($match[1], ENT_QUOTES, 'UTF-8'), true);
+    }
+
+    public function testTheMinifiedScriptStartsTheFormsItself()
+    {
+        $html = $this->render('<html><head></head></html>', ['fetchit.frontend.js' => '[[+assetsUrl]]js/fetchit.min.js?x=1']);
+
+        $this->assertSame(1, substr_count($html, '<script'));
+    }
+
+    public function testAScriptOfTheSiteIsStartedByInlineCode()
+    {
+        // It may be a copy of FetchIt that does not read the options.
+        $html = $this->render('<html><head></head></html>', ['fetchit.frontend.js' => '/assets/forms.js']);
+
+        $this->assertStringContainsString('try { FetchItClass = FetchIt; }', $this->bootstrap($html));
+        $this->assertSame(['defaultNotifier' => false, 'notifierCloseLabel' => ''], $this->options($html));
     }
 
     public function testTheBootstrapUsesTheConfiguredClassName()
@@ -930,16 +952,22 @@ class FetchItTest extends TestCase
         // name, and no exception when the script is missing.
         $this->assertStringContainsString('try { FetchItClass = App.Forms; } catch (e) { missing = e; }', $this->bootstrap($html));
         $this->assertStringContainsString("console.error('FetchIt: App.Forms is not loaded;", $this->bootstrap($html));
+        // For the script, when a Content-Security-Policy blocks the code.
+        $this->assertStringContainsString('data-fetchit-class="App.Forms"', $html);
     }
 
     public function testTheBootstrapGetsTheNotifier()
     {
         $this->modx->lexicon->entries['fetchit_notifier_close'] = 'Закрыть';
 
-        $html = $this->render('<html><head></head><body></body></html>', ['fetchit.frontend.default.notifier' => true]);
+        $html = $this->render('<html><head></head><body></body></html>', [
+            'fetchit.frontend.default.notifier' => true,
+            'fetchit.frontend.js.classname' => 'Forms',
+        ]);
 
         $this->assertStringContainsString('"defaultNotifier":true', $this->bootstrap($html));
         $this->assertStringContainsString(json_encode('Закрыть'), $this->bootstrap($html));
+        $this->assertSame(['defaultNotifier' => true, 'notifierCloseLabel' => 'Закрыть'], $this->options($html));
     }
 
     /**
@@ -949,7 +977,10 @@ class FetchItTest extends TestCase
     {
         $this->modx->lexicon->entries['fetchit_notifier_close'] = $label;
 
-        $html = $this->render('<html><head></head><body></body></html>', ['fetchit.frontend.default.notifier' => true]);
+        $html = $this->render('<html><head></head><body></body></html>', [
+            'fetchit.frontend.default.notifier' => true,
+            'fetchit.frontend.js.classname' => 'Forms',
+        ]);
 
         // "<!--<script" would keep the parser in the script past its end.
         $this->assertStringNotContainsString('<!--', $html);
@@ -957,6 +988,7 @@ class FetchItTest extends TestCase
         $this->assertSame(2, substr_count($html, '</script>'));
         $this->assertSame(1, preg_match('#const options = (\{.*?\});#', $this->bootstrap($html), $options));
         $this->assertSame($label, json_decode($options[1], true)['notifierCloseLabel']);
+        $this->assertSame($label, $this->options($html)['notifierCloseLabel']);
     }
 
     public function labelsWithTags()
@@ -964,6 +996,7 @@ class FetchItTest extends TestCase
         return [
             'an end tag' => ['</script><script>alert(1)</script>'],
             'a comment' => ['<!--<script>'],
+            'quotes' => ['"Закрыть" & \'x\''],
         ];
     }
 

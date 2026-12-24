@@ -346,6 +346,20 @@ test.describe('a form on a page pdoPage replaces over AJAX', () => {
   })
 })
 
+test('sends the form under a Content-Security-Policy without inline scripts', async ({ page }) => {
+  await page.route(url => url.pathname.endsWith('/index.php'), async route => {
+    const response = await route.fetch()
+    await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': "script-src 'self'" } })
+  })
+  await page.goto(`/index.php?id=${fixtures.custom}`)
+
+  await page.locator('input[name="email"]').fill('ann@example.com')
+  await page.getByRole('button', { name: 'Send' }).click()
+
+  await expect(page.locator('[data-success]')).toHaveText('Thanks, ann@example.com')
+  await expect.poll(() => handled(page)).toBe(1)
+})
+
 /**
  * A visitor of a page as a full-page cache serves it: the HTML of one view,
  * token included, in a browser with no cookies of that view.

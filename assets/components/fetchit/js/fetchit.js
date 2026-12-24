@@ -1688,7 +1688,8 @@
 		}
 		/**
 		* Handle the forms of the page and those inserted later, and forget the
-		* removed ones: the bootstrap of the page calls it on DOMContentLoaded.
+		* removed ones: start() or the inline code of the page calls it on
+		* DOMContentLoaded.
 		*/
 		static observe(options = {}) {
 			FetchIt.useNotifier(options);
@@ -1807,4 +1808,35 @@
 		progress: "fetchit:progress"
 	});
 	window.FetchIt = FetchIt;
+	/**
+	* Start the forms of the page with the options in the tag of the script, so
+	* no inline code is needed, which a Content-Security-Policy may block. The
+	* tag has no options on a page cached before they were added, and the inline
+	* code of a page that has its own takes them away: that code starts the forms.
+	*/
+	function start() {
+		const script = document.querySelector("script[data-fetchit-options]");
+		if (!script) return;
+		const name = script.getAttribute("data-fetchit-class") || "FetchIt";
+		const Class = name.split(".").reduce((value, key) => value === null || value === void 0 ? void 0 : value[key], window);
+		if (!Class || typeof Class.observe !== "function" && typeof Class.create !== "function") {
+			console.error(`FetchIt: ${name} is not loaded; check that its script loads and the setting fetchit.frontend.js.classname. Where a Content-Security-Policy blocks inline scripts, the class must be a property of window: window.${name} = ${name}`);
+			return;
+		}
+		if (typeof Class.create === "function" && (typeof Class.observe !== "function" || Class !== window.FetchIt && Object.prototype.hasOwnProperty.call(Class, "create"))) {
+			const actions = /* @__PURE__ */ new Set();
+			document.querySelectorAll(`form[${FetchIt.configAttribute}]`).forEach((form) => {
+				const config = FetchIt.readConfig(form);
+				if (!config || actions.has(config.action)) return;
+				actions.add(config.action);
+				try {
+					Class.create(config);
+				} catch (error) {
+					console.error("FetchIt: could not start the form; it is sent without FetchIt", form, error);
+				}
+			});
+		}
+		if (typeof Class.observe === "function") Class.observe(JSON.parse(script.getAttribute("data-fetchit-options")));
+	}
+	document.addEventListener("DOMContentLoaded", start);
 })();

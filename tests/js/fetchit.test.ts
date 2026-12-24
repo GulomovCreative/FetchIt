@@ -2773,6 +2773,86 @@ describe('the bootstrap of the page', () => {
   })
 })
 
+function startPage(name: string, forms?: unknown) {
+  const script = document.createElement('script')
+  script.setAttribute('data-fetchit-class', name)
+  script.setAttribute('data-fetchit-options', '{"defaultNotifier":false,"notifierCloseLabel":""}')
+  // The attributes are all start() reads: jsdom does not run the script.
+  document.body.append(script)
+  const page = window as unknown as { Site?: unknown }
+  page.Site = { Forms: forms }
+  try {
+    document.dispatchEvent(new Event('DOMContentLoaded'))
+  } finally {
+    delete page.Site
+  }
+}
+
+describe('the script that starts the forms itself', () => {
+  it('observes the page with the options of its tag', () => {
+    const observe = vi.spyOn(FetchIt, 'observe').mockImplementation(() => {})
+    const create = vi.spyOn(FetchIt, 'create').mockImplementation(() => {})
+    mountForms('a')
+    startPage('FetchIt')
+
+    expect(observe).toHaveBeenCalledExactlyOnceWith({ defaultNotifier: false, notifierCloseLabel: '' })
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('leaves a page without the options to its inline code', () => {
+    const observe = vi.spyOn(FetchIt, 'observe').mockImplementation(() => {})
+    document.dispatchEvent(new Event('DOMContentLoaded'))
+
+    expect(observe).not.toHaveBeenCalled()
+  })
+
+  it('does not start the forms again after the inline code', () => {
+    const observe = vi.fn()
+    document.body.innerHTML = '<script data-fetchit-class="Forms" data-fetchit-options="{}"></script>'
+    runBootstrap({ observe })
+    const own = vi.spyOn(FetchIt, 'observe').mockImplementation(() => {})
+    document.dispatchEvent(new Event('DOMContentLoaded'))
+
+    expect(observe).toHaveBeenCalledTimes(1)
+    expect(own).not.toHaveBeenCalled()
+  })
+
+  it('calls create() of a class of the site once per form key, then observes', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mountForms('a', 'a', 'b')
+    document.body.insertAdjacentHTML('beforeend', '<form data-fetchit="c" data-fetchit-config="{broken"></form>')
+    const calls: string[] = []
+    class Forms extends FetchIt {
+      static override create (options: Parameters<typeof FetchIt.create>[0]) {
+        calls.push(options.action)
+        if (options.action === 'a') {
+          throw new Error('No')
+        }
+      }
+      static override observe (_options?: Parameters<typeof FetchIt.observe>[0]) { calls.push('observe') }
+    }
+    startPage('Site.Forms', Forms)
+
+    expect(calls).toEqual(['a', 'b', 'observe'])
+    expect(console.error).toHaveBeenCalledTimes(2)
+  })
+
+  it('calls only create() of a class without observe()', () => {
+    mountForms('a')
+    const create = vi.fn()
+    startPage('Site.Forms', { create })
+
+    expect(create.mock.calls.map(([options]) => options.action)).toEqual(['a'])
+  })
+
+  it('tells what to check when the class is not a property of window', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    startPage('Missing.Forms')
+
+    expect(String(vi.mocked(console.error).mock.calls[0]![0])).toContain('window.Missing.Forms = Missing.Forms')
+  })
+})
+
 type Exchange = (init: RequestInit) => Promise<Record<string, string>>
 
 const submitted: string[] = []
