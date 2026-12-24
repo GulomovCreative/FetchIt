@@ -273,15 +273,31 @@
 			return (_widget2 = widget) !== null && _widget2 !== void 0 ? _widget2 : widget = api.render((_box3 = box) !== null && _box3 !== void 0 ? _box3 : box = container(form), { sitekey: siteKey });
 		};
 		load().then((api) => api && render(api)).catch((error) => console.error(error));
+		const drop = () => {
+			if (widget !== void 0) {
+				const id = widget;
+				widget = void 0;
+				safely(() => {
+					var _window$hcaptcha, _window$hcaptcha$remo;
+					return (_window$hcaptcha = window.hcaptcha) === null || _window$hcaptcha === void 0 || (_window$hcaptcha$remo = _window$hcaptcha.remove) === null || _window$hcaptcha$remo === void 0 ? void 0 : _window$hcaptcha$remo.call(_window$hcaptcha, id);
+				});
+			}
+			box === null || box === void 0 || box.remove();
+			box = void 0;
+		};
 		return {
 			async answer(formData) {
 				const api = await load();
 				if (gone) throw removed();
 				if (!api) throw notLoaded("hCaptcha", "js.hcaptcha.com");
 				const id = render(api);
+				if (id === void 0) throw new CaptchaError("FetchIt: hCaptcha rendered no widget; is the site key right?");
 				const token = api.getResponse(id) || await withTimeout(new Promise((resolve, reject) => {
 					cancel = reject;
-					api.execute(id, { async: true }).then(({ response }) => resolve(response), (error) => reject(new CaptchaError(`FetchIt: hCaptcha failed: ${String(error)}`)));
+					api.execute(id, { async: true }).then(({ response }) => resolve(response), (error) => {
+						if (error === "challenge-error") drop();
+						reject(new CaptchaError(`FetchIt: hCaptcha failed: ${String(error)}`));
+					});
 				}), CHALLENGE_WAIT, "hCaptcha");
 				formData.set("h-captcha-response", token);
 			},
@@ -289,24 +305,15 @@
 				if (widget !== void 0) {
 					const id = widget;
 					safely(() => {
-						var _window$hcaptcha;
-						return (_window$hcaptcha = window.hcaptcha) === null || _window$hcaptcha === void 0 ? void 0 : _window$hcaptcha.reset(id);
+						var _window$hcaptcha2;
+						return (_window$hcaptcha2 = window.hcaptcha) === null || _window$hcaptcha2 === void 0 ? void 0 : _window$hcaptcha2.reset(id);
 					});
 				}
 			},
 			destroy() {
 				gone = true;
 				cancel === null || cancel === void 0 || cancel(removed());
-				if (widget !== void 0) {
-					const id = widget;
-					widget = void 0;
-					safely(() => {
-						var _window$hcaptcha2, _window$hcaptcha2$rem;
-						return (_window$hcaptcha2 = window.hcaptcha) === null || _window$hcaptcha2 === void 0 || (_window$hcaptcha2$rem = _window$hcaptcha2.remove) === null || _window$hcaptcha2$rem === void 0 ? void 0 : _window$hcaptcha2$rem.call(_window$hcaptcha2, id);
-					});
-				}
-				box === null || box === void 0 || box.remove();
-				box = void 0;
+				drop();
 			}
 		};
 	}

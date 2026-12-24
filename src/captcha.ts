@@ -288,8 +288,18 @@ function hcaptcha (form: HTMLFormElement, siteKey: string): Captcha {
     return gone ? null : api
   }
 
-  const render = (api: HCaptcha): string => widget ??= api.render(box ??= container(form), { sitekey: siteKey })
+  const render = (api: HCaptcha): string | undefined => widget ??= api.render(box ??= container(form), { sitekey: siteKey })
   load().then(api => api && render(api)).catch(error => console.error(error))
+
+  const drop = () => {
+    if (widget !== undefined) {
+      const id = widget
+      widget = undefined
+      safely(() => window.hcaptcha?.remove?.(id))
+    }
+    box?.remove()
+    box = undefined
+  }
 
   return {
     async answer (formData) {
@@ -301,12 +311,24 @@ function hcaptcha (form: HTMLFormElement, siteKey: string): Captcha {
         throw notLoaded('hCaptcha', 'js.hcaptcha.com')
       }
       const id = render(api)
+      // hCaptcha tells the console why, and takes undefined for the first
+      // widget of the page.
+      if (id === undefined) {
+        throw new CaptchaError('FetchIt: hCaptcha rendered no widget; is the site key right?')
+      }
       const token = api.getResponse(id) || await withTimeout(new Promise<string>((resolve, reject) => {
         cancel = reject
         // Rejects with a code, e.g. challenge-closed or network-error.
         api.execute(id, { async: true }).then(
           ({ response }) => resolve(response),
-          (error: unknown) => reject(new CaptchaError(`FetchIt: hCaptcha failed: ${String(error)}`)),
+          (error: unknown) => {
+            // The widget did not load. After a reset() its execute() would
+            // never settle: the next submission renders a new one.
+            if (error === 'challenge-error') {
+              drop()
+            }
+            reject(new CaptchaError(`FetchIt: hCaptcha failed: ${String(error)}`))
+          },
         )
       }), CHALLENGE_WAIT, 'hCaptcha')
       formData.set('h-captcha-response', token)
@@ -321,13 +343,7 @@ function hcaptcha (form: HTMLFormElement, siteKey: string): Captcha {
       gone = true
       // The submission waiting for the answer ends now, not at the timeout.
       cancel?.(removed())
-      if (widget !== undefined) {
-        const id = widget
-        widget = undefined
-        safely(() => window.hcaptcha?.remove?.(id))
-      }
-      box?.remove()
-      box = undefined
+      drop()
     },
   }
 }
