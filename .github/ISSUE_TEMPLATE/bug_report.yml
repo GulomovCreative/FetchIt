@@ -1,27 +1,27 @@
-name: Баг
-description: Что-то сломалось или ведёт себя не так
+name: Баг / Bug
+description: Что-то сломалось или ведёт себя не так / Something is broken or behaves wrong
 title: "[bug]: "
 labels: ["bug"]
 body:
   - type: textarea
     id: what-happened
     attributes:
-      label: Что произошло
-      description: Факт. Без догадок.
+      label: Что произошло / What happened
+      description: Факт. Без догадок. / Facts, no guesses.
       placeholder: При отправке формы с пустым email в data-error="email" попадает пробел, форма показывается как ошибочная.
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: Ожидание
+      label: Ожидание / Expected
       placeholder: Поле без ошибки валидации не подсвечивается, data-error остаётся пустым.
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Шаги
+      label: Шаги / Steps
       placeholder: |
         1. Вызвать FetchIt с tpl.FetchIt.example
         2. Оставить email пустым / заполнить валидным
@@ -32,24 +32,24 @@ body:
   - type: input
     id: versions
     attributes:
-      label: Версии
+      label: Версии / Versions
       description: "FetchIt / MODX / PHP"
-      placeholder: "FetchIt 1.1.2, MODX 2.8.4-pl, PHP 7.4.33"
+      placeholder: "FetchIt 4.0.0, MODX 3.2.4-pl, PHP 8.3.0"
     validations:
       required: true
   - type: textarea
     id: snippet
     attributes:
-      label: Вызов сниппета / фрагмент чанка
-      description: Минимальный код, который воспроизводит баг.
+      label: Вызов сниппета, фрагмент чанка / Snippet call, chunk fragment
+      description: Минимальный код, который воспроизводит баг. / The least code that reproduces the bug.
       render: php
     validations:
       required: false
   - type: textarea
     id: extra
     attributes:
-      label: Логи / ответ JSON
-      description: Текст warning, Network → Response.
+      label: Логи, ответ JSON / Logs, JSON response
+      description: Текст warning, Network → Response. / The text of the warning, Network → Response.
       render: shell
     validations:
       required: false
