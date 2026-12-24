@@ -56,7 +56,7 @@ Screen readers hear them from two hidden live regions: an error at once, a succe
 The TypeScript types ship next to the script — <kbd>fetchit.d.ts</kbd> with the class, the instances of forms and the <kbd>detail</kbd> of every event. The script itself is type-checked against that same file, so the types and the code cannot drift apart.
 
 <h3>No dependencies</h3>
-The script needs no jQuery or other libraries: the native Fetch API and <kbd>FormData</kbd>, files included. Minified it is 19 KB, about 7 KB over the network in gzip. It is loaded with <kbd>defer</kbd> and loads nothing else, except the script of the captcha provider when a captcha is on. A page can hold as many forms as you like, each with its own key and its own handler.
+The script needs no jQuery or other libraries: the native Fetch API and <kbd>FormData</kbd> (<kbd>XMLHttpRequest</kbd> for forms with files). Minified it is 19 KB, about 7 KB over the network in gzip. It is loaded with <kbd>defer</kbd> and loads nothing else, except the script of the captcha provider when a captcha is on. A page can hold as many forms as you like, each with its own key and its own handler.
 
 <h3>One package for MODX 2.8 and MODX 3</h3>
 There used to be two: the 1.x line for MODX 2 and 3.x for MODX 3. FetchIt 4 installs over either of them, and the system settings and chunks stay as they are; the snippet calls on your pages need no changes. The API of the earlier versions works on both versions of MODX: <kbd>FetchIt::service($modx)</kbd>, the <kbd>FetchIt\FetchIt</kbd> class, the earlier names of the methods.

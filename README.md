@@ -314,7 +314,7 @@ form[data-fetchit-state="sending"] button[type="submit"] {
 
 ### Upload progress
 
-While a form with files is sent, `fetchit:progress` comes many times with `detail.loaded` and `detail.total`, the bytes sent and to send (the whole form, not only the files). A progress bar inside the form:
+While a form with files is sent, `fetchit:progress` comes as the upload goes on (for a small form maybe only once) with `detail.loaded` and `detail.total`, the bytes sent and to send (the whole form, not only the files). A progress bar inside the form:
 
 ```html
 <progress data-upload value="0" aria-label="Upload" hidden></progress>
@@ -341,9 +341,11 @@ form:not([data-fetchit-state="sending"]) [data-upload] {
 }
 ```
 
-When `loaded` reaches `total`, the form is sent, but the answer is still to come. A retry sends the form from the start, so `loaded` goes back.
+When `loaded` reaches `total`, the form is sent, but the answer is still to come. `loaded` goes back when the form is sent again from the start: on a retry, or when the server asked for a new token or more proof of work (then without `fetchit:retry`).
 
-`fetch()` does not report the upload, so forms with a chosen file are sent through `XMLHttpRequest`, with the same headers, timeout, retries and handling of the answer. Forms without files are sent through `fetch()` and get no `fetchit:progress`. Code of the site that wraps `window.fetch` does not see forms with files. `&timeout` covers the upload too: give large files enough time.
+The style relies on `data-fetchit-state`: with `&formState=0` the bar stays hidden.
+
+`fetch()` does not report the upload, so forms with a file, chosen by the visitor or added in `fetchit:before`, are sent through `XMLHttpRequest`, with the same headers, timeout, retries and handling of the answer. Forms without files are sent through `fetch()` and get no `fetchit:progress`. Code of the site that wraps `window.fetch` does not see forms with files. `&timeout` covers the upload too: give large files enough time.
 
 ## TypeScript
 
