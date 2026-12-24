@@ -176,7 +176,8 @@ return json_encode([
         'page' => $modx->resource ? (int)$modx->resource->get('id') : 0,
         'context' => $modx->context->get('key'),
         'setting' => $modx->getOption('fetchit_test_context'),
-        'session' => session_id() !== ''],
+        'session' => session_id() !== '',
+        'user' => $modx->user ? (int)$modx->user->get('id') : 0],
 ]);
 PHP
 );
@@ -219,6 +220,20 @@ PHP
 fixture_plugin($modx, 'FetchItTestContext', 'OnHandleRequest', <<<'PHP'
 if (!empty($_GET['fetchit_ctx'])) {
     $modx->switchContext((string)$_GET['fetchit_ctx']);
+}
+PHP
+);
+
+// Logs the first user, the admin of the setup, in and out of the context web,
+// as the login form of a site does.
+fixture_plugin($modx, 'FetchItTestLogin', 'OnHandleRequest', <<<'PHP'
+$class = class_exists('MODX\Revolution\modUser') ? 'MODX\Revolution\modUser' : 'modUser';
+if (isset($_GET['fetchit_login']) && ($user = $modx->getObject($class, 1))) {
+    if ($_GET['fetchit_login']) {
+        $user->addSessionContext('web');
+    } else {
+        $user->removeSessionContext('web');
+    }
 }
 PHP
 );

@@ -113,6 +113,18 @@ fi
 response="$(submit "$action" -F email=ann@example.com -F "pageId=$custom")"
 check "a form of the context web is sent after that" json ".success == true and .data.page == $custom and .data.context == \"web\" and .data.setting == null" "$response"
 
+if json '.data.session' "$response" > /dev/null; then
+    echo "# A manager on the unpublished page"
+    action="$(open_page "$custom&fetchit_login=1")"
+    response="$(submit "$action" -F email=ann@example.com -F "pageId=$unpublished")"
+    check "a page only the manager may open is used for the manager" json ".success == true and .data.user == 1 and .data.page == $unpublished" "$response"
+    action="$(open_page "$custom&fetchit_login=0")"
+    response="$(submit "$action" -F email=ann@example.com -F "pageId=$unpublished")"
+    check "... and not after the manager logged out" json '.success == true and .data.user == 0 and .data.page == 0' "$response"
+else
+    echo "# No session, the check of the manager is skipped"
+fi
+
 echo "# A form loaded into another page (fragment $fragment, host $host)"
 action="$(open_page "$fragment")"
 check "the fragment has the form with its config" grep -q "data-fetchit-config=\"&#123;&quot;action&quot;:&quot;$action&quot;" "$jar.html"
