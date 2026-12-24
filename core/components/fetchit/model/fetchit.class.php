@@ -75,16 +75,17 @@ class FetchIt
     protected static $shown = [];
 
     /**
-     * What submit() is processing, for finishRedirect(): action, key (of
-     * the stored submission, null when the answer is not kept) and fields.
-     * Null outside processing.
+     * What submit() or processPage() is processing, for finishRedirect():
+     * action, key (of the stored submission, null when the answer is not
+     * kept), fields, post (the fields without the files), properties and page
+     * (whether the page itself was posted). Null outside processing.
      *
      * @var array|null
      */
     protected $processing;
 
-    /** @var bool Whether finishRedirect() is registered in this request */
-    protected static $catching = false;
+    /** @var bool Whether finishRedirect() of this instance is registered: every snippet call has its own */
+    protected $catching = false;
 
 
     /**
@@ -466,11 +467,9 @@ class FetchIt
             }
         }
 
-        $fields = array_merge($_FILES, $post);
-        $this->processing = ['action' => $action, 'key' => $key, 'fields' => $fields];
-        $this->catchRedirect();
+        $processing = $this->startProcessing($action, $post, $key);
         try {
-            $response = $this->process($action, $fields);
+            $response = $this->process($action, $processing['fields']);
         } catch (Throwable $e) {
             // It goes on up: finishRedirect() at the shutdown must not answer for it.
             // The key stays taken: the snippet may have sent the mail already.
@@ -494,8 +493,69 @@ class FetchIt
                 $guard->saveAnswer($key, $body);
             }
         }
+        // After the answer is kept: a plugin that ends the request does not lose it.
+        $this->afterProcess($processing, $body);
 
         return ['status' => 200, 'body' => $body];
+    }
+
+
+    /**
+     * Remember what is processed, until $processing is set back to null.
+     *
+     * @param string $action
+     * @param array $post The fields sent, without the service fields
+     * @param string|null $key See FetchItGuard::submissionKey()
+     * @param bool $page Whether the page itself was posted, without the script
+     *
+     * @return array See $processing
+     */
+    protected function startProcessing($action, array $post, $key = null, $page = false)
+    {
+        $this->processing = [
+            'action' => $action,
+            'key' => $key,
+            'fields' => array_merge($_FILES, $post),
+            'post' => $post,
+            // Before the processing, which may end the session (a logout).
+            'properties' => $this->loadActionProperties($action),
+            'page' => $page,
+        ];
+        $this->catchRedirect();
+
+        return $this->processing;
+    }
+
+
+    /**
+     * Tell plugins on OnFetchItAfterProcess how the processing ended. The
+     * answer to the visitor is ready by now: neither the output nor an error
+     * of a plugin changes it. A form that was not found was not processed.
+     *
+     * @param array $processing From startProcessing()
+     * @param array|string $response
+     */
+    protected function afterProcess(array $processing, $response)
+    {
+        if ($processing['properties'] === null) {
+            return;
+        }
+        if (!is_array($response)) {
+            $response = json_decode((string)$response, true);
+        }
+
+        try {
+            $this->modx->invokeEvent('OnFetchItAfterProcess', [
+                'action' => $processing['action'],
+                'fields' => $processing['post'],
+                'properties' => $processing['properties'],
+                'response' => is_array($response) ? $response : null,
+                'FetchIt' => $this,
+            ]);
+        } catch (Throwable $e) {
+            $this->modx->log(modX::LOG_LEVEL_ERROR, '[FetchIt] A plugin on OnFetchItAfterProcess failed for form '
+                . substr($processing['action'], 0, 8) . ': ' . $e->getMessage());
+        }
     }
 
 
@@ -516,12 +576,12 @@ class FetchIt
 
 
     /**
-     * Register finishRedirect() once per request.
+     * Register finishRedirect() once per instance.
      */
     protected function catchRedirect()
     {
-        if (!self::$catching) {
-            self::$catching = true;
+        if (!$this->catching) {
+            $this->catching = true;
             register_shutdown_function([$this, 'finishRedirect']);
         }
     }
@@ -540,6 +600,9 @@ class FetchIt
      * A processing that ends without a redirect (an error or an exit) gets
      * no answer; when its answer was to be kept, that is logged, since its
      * retries are answered as still processed until the key expires.
+     *
+     * The redirect of a form sent without JavaScript goes to the browser as
+     * it is; only the plugins on OnFetchItAfterProcess are told.
      */
     public function finishRedirect()
     {
@@ -563,7 +626,7 @@ class FetchIt
 
             return;
         }
-        if ($this->headersSent()) {
+        if (!$processing['page'] && $this->headersSent()) {
             $this->modx->log(modX::LOG_LEVEL_ERROR, "[FetchIt] The processing of form {$form} sent a redirect to {$location} after its output began;"
                 . ' the script gets HTML instead of an answer. Output before the redirect: check the processing snippet for echo or a BOM'
                 . ($processing['key'] !== null ? '; retries of this submission are answered that it is still processed for an hour' : ''));
@@ -583,7 +646,10 @@ class FetchIt
         if ($processing['key'] !== null) {
             $this->guard()->saveAnswer($processing['key'], $body);
         }
-        $this->respond($body);
+        if (!$processing['page']) {
+            $this->respond($body);
+        }
+        $this->afterProcess($processing, $body);
     }
 
 
@@ -665,7 +731,13 @@ class FetchIt
         $post = $_POST;
         $refused = $this->guard()->check($action, $post);
         if ($refused === null) {
-            $this->process($action, array_merge($_FILES, $post));
+            $processing = $this->startProcessing($action, $post, null, true);
+            try {
+                $response = $this->process($action, $processing['fields']);
+            } finally {
+                $this->processing = null;
+            }
+            $this->afterProcess($processing, $response);
 
             return;
         }

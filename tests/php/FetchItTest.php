@@ -1751,6 +1751,191 @@ class FetchItTest extends TestCase
         $this->assertArrayNotHasKey('redirectParams', $config);
     }
 
+    // --------------------------------------------------- OnFetchItAfterProcess
+
+    /** @return array[] The params of every OnFetchItAfterProcess */
+    private function afterEvents()
+    {
+        $events = [];
+        foreach ($this->modx->invoked as list($event, $params)) {
+            if ($event === 'OnFetchItAfterProcess') {
+                $events[] = $params;
+            }
+        }
+
+        return $events;
+    }
+
+    public function testPluginsGetTheResultOfTheProcessingOncePerSubmission()
+    {
+        $this->modx->urls[5] = 'https://example.com/thanks/';
+        $this->counted();
+        $fetchit = $this->fetchit();
+        $properties = ['snippet' => 'Handler', 'redirectTo' => '5'];
+        $fetchit->storeActionProperties('abc', $properties);
+
+        $answer = $this->send($fetchit, self::UUID);
+        $this->send($fetchit, self::UUID);
+
+        $this->assertSame([[
+            'action' => 'abc',
+            'fields' => ['email' => 'a@b.c'],
+            'properties' => $properties,
+            'response' => $this->decode($answer['body']),
+            'FetchIt' => $fetchit,
+        ]], $this->afterEvents());
+        $this->assertSame('https://example.com/thanks/', $this->afterEvents()[0]['response']['redirect']);
+    }
+
+    public function testPluginsGetTheErrorsOfTheFields()
+    {
+        $this->addSnippet('FormIt', function () {
+            $this->modx->setPlaceholder('fi.error.email', 'Wrong address');
+
+            return '';
+        });
+        $fetchit = $this->fetchit();
+        $fetchit->storeActionProperties('abc', ['snippet' => 'FormIt']);
+
+        $this->send($fetchit);
+
+        $response = $this->afterEvents()[0]['response'];
+        $this->assertFalse($response['success']);
+        $this->assertSame(['email' => 'Wrong address'], $response['data']);
+    }
+
+    public function testPluginsAreNotToldOfWhatWasNotProcessed()
+    {
+        $this->counted();
+        $fetchit = $this->fetchit();
+        $this->send($fetchit);
+        $this->assertSame([], $this->afterEvents(), 'No such form');
+
+        $fetchit->storeActionProperties('abc', ['snippet' => 'Handler']);
+        $this->modx->plugins['OnFetchItBeforeProcess'][] = function () {
+            $this->modx->event->output('Blocked');
+        };
+        $this->send($fetchit);
+        $this->assertSame([], $this->afterEvents(), 'Refused');
+    }
+
+    /**
+     * session_id() cannot change once PHPUnit has printed anything.
+     *
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
+    public function testPluginsAreToldWhenTheProcessingEndsTheSession()
+    {
+        $this->withSession();
+        $this->addSnippet('Handler', function () {
+            $_SESSION = [];
+
+            return json_encode(['success' => true, 'message' => 'Bye', 'data' => []]);
+        });
+        $fetchit = $this->fetchit();
+        $fetchit->storeActionProperties('abc', ['snippet' => 'Handler']);
+
+        $this->send($fetchit);
+
+        $this->assertSame(['snippet' => 'Handler'], $this->afterEvents()[0]['properties']);
+    }
+
+    public function testAPluginAfterTheProcessingDoesNotChangeTheAnswer()
+    {
+        $this->counted();
+        $fetchit = $this->fetchit();
+        $fetchit->storeActionProperties('abc', ['snippet' => 'Handler']);
+        $this->modx->plugins['OnFetchItAfterProcess'][] = function () {
+            $this->modx->event->output('Changed');
+            throw new RuntimeException('CRM down');
+        };
+
+        $answer = $this->send($fetchit, self::UUID);
+
+        $this->assertSame('Run 1', $this->decode($answer['body'])['message']);
+        $this->assertSame($answer, $this->send($fetchit, self::UUID));
+        $this->assertCount(1, $this->modx->logged);
+        $this->assertStringContainsString('CRM down', $this->modx->logged[0][1]);
+    }
+
+    public function testPluginsAreToldOfACaughtRedirect()
+    {
+        $fetchit = $this->catching();
+        $this->redirecting($fetchit);
+
+        $this->sendAndExit($fetchit, self::UUID);
+
+        $this->assertCount(1, $this->afterEvents());
+        $this->assertSame($this->decode($fetchit->responses[0]), $this->afterEvents()[0]['response']);
+        $this->assertSame(['email' => 'a@b.c'], $this->afterEvents()[0]['fields']);
+    }
+
+    /** Post the page itself, as a form without JavaScript does. */
+    private function postPage(FetchIt $fetchit)
+    {
+        $handled = new ReflectionProperty(FetchIt::class, 'handled');
+        if (PHP_VERSION_ID < 80100) {
+            $handled->setAccessible(true);
+        }
+        $handled->setValue(null, []);
+        $_POST = ['email' => 'a@b.c'];
+        try {
+            $fetchit->processPage('abc', []);
+        } finally {
+            $_POST = [];
+            $handled->setValue(null, []);
+        }
+    }
+
+    public function testPluginsAreToldOfAFormSentWithoutJavaScript()
+    {
+        $this->counted();
+        $fetchit = $this->catching();
+
+        $fetchit->processPage('abc', []);
+        $this->assertSame([], $this->afterEvents(), 'The page was only shown');
+
+        $this->postPage($fetchit);
+        $fetchit->finishRedirect();
+
+        $this->assertCount(1, $this->afterEvents());
+        $this->assertSame('Run 2', $this->afterEvents()[0]['response']['message']);
+        $this->assertSame(['email' => 'a@b.c'], $this->afterEvents()[0]['fields']);
+    }
+
+    public function testPluginsAreToldOfARedirectWithoutJavaScriptWhichGoesOn()
+    {
+        $fetchit = $this->catching();
+        $fetchit->headersSent = true;
+        $this->redirecting($fetchit);
+
+        try {
+            $this->postPage($fetchit);
+            $this->fail('The processing did not end the request');
+        } catch (FetchItTestExit $exit) {
+            $this->assertSame([], $fetchit->responses);
+        }
+
+        $this->assertCount(1, $this->afterEvents());
+        $this->assertTrue($this->afterEvents()[0]['response']['success']);
+        $this->assertSame('https://example.com/thanks/', $this->afterEvents()[0]['response']['redirect']);
+        $this->assertSame([], $this->modx->logged);
+    }
+
+    public function testAnAnswerThatIsNotJsonGivesPluginsNull()
+    {
+        $this->addSnippet('Handler', function () {
+            return 'Sent';
+        });
+        $fetchit = $this->fetchit();
+        $fetchit->storeActionProperties('abc', ['snippet' => 'Handler']);
+
+        $this->send($fetchit);
+
+        $this->assertNull($this->afterEvents()[0]['response']);
+    }
+
     // ------------------------------------------------------ a caught redirect
 
     /**

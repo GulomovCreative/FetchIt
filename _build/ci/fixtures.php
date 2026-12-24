@@ -216,6 +216,15 @@ if (strpos($email, 'blocked') === 0) {
 PHP
 );
 
+// Counts the processed submissions of FetchItTestCounter, which gives the
+// number in its next answer.
+fixture_plugin($modx, 'FetchItTestAfter', 'OnFetchItAfterProcess', <<<'PHP'
+if ($properties['snippet'] === 'FetchItTestCounter' && $response['success'] === true) {
+    $modx->cacheManager->set('fetchit-test-after', (int)$modx->cacheManager->get('fetchit-test-after') + 1);
+}
+PHP
+);
+
 // Opens a page of another context, as the index.php or a plugin of a site
 // with several contexts does.
 fixture_plugin($modx, 'FetchItTestContext', 'OnHandleRequest', <<<'PHP'
@@ -260,8 +269,9 @@ if (empty($fields)) {
 }
 $count = (int)$modx->cacheManager->get('fetchit-test-counter') + 1;
 $modx->cacheManager->set('fetchit-test-counter', $count);
+$after = (int)$modx->cacheManager->get('fetchit-test-after');
 
-return json_encode(['success' => true, 'message' => 'Run ' . $count, 'data' => ['run' => $count]]);
+return json_encode(['success' => true, 'message' => 'Run ' . $count, 'data' => ['run' => $count, 'after' => $after]]);
 PHP
 );
 

@@ -81,6 +81,11 @@ FetchIt 4 replaces both with one package and installs over either of them.
   script file of the site keeps the inline script. When it is blocked,
   `fetchit.js` starts the class if it is a property of `window`; a script
   file of the site used instead of `fetchit.js` has to start the forms itself.
+- The `OnFetchItAfterProcess` event: a plugin gets `$action`, `$fields`,
+  `$properties`, `$response` and `$FetchIt` after FormIt or the snippet has
+  processed a form, sent by the script or without JavaScript. One processed
+  submission gives one event; refused ones and retries that get the kept
+  answer give none. The answer to the visitor does not change.
 
 ### Changed
 
