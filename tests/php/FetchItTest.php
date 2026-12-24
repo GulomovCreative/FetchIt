@@ -1669,6 +1669,23 @@ class FetchItTest extends TestCase
         $this->assertSame(0, $config['retries']);
     }
 
+    public function testClientConfigHasTheLimitsOfPhpInBytes()
+    {
+        // Neither can be changed at run time, so PHP is started with them.
+        $limits = function ($postMaxSize, $uploadMaxFilesize) {
+            $code = 'require ' . var_export(__DIR__ . '/bootstrap.php', true) . ';'
+                . '$modx = new modX(); $fetchit = new FetchIt($modx);'
+                . '$config = $fetchit->clientConfig("abc");'
+                . 'echo json_encode([$config["maxSize"], $config["maxFileSize"], $config["tooLargeMessage"]]);';
+
+            return json_decode(shell_exec(escapeshellarg(PHP_BINARY) . " -d post_max_size={$postMaxSize}"
+                . " -d upload_max_filesize={$uploadMaxFilesize} -r " . escapeshellarg($code)), true);
+        };
+
+        $this->assertSame([8388608, 65536, 'fetchit_err_too_large'], $limits('8M', '64K'));
+        $this->assertSame([0, 0, 'fetchit_err_too_large'], $limits('0', '-1'));
+    }
+
     public function testRedirectToStaysOnTheServer()
     {
         $config = $this->fetchit(['redirectTo' => '5', 'redirectParams' => '{"a":"b"}'])->clientConfig('abc');

@@ -361,10 +361,7 @@ class FetchIt
     {
         $action = isset($server['HTTP_X_FETCHIT_ACTION']) ? $server['HTTP_X_FETCHIT_ACTION'] : '';
         $length = isset($server['CONTENT_LENGTH']) ? (int)$server['CONTENT_LENGTH'] : 0;
-        // ini_parse_quantity() is only in PHP 8.2 and later.
-        $units = ['k' => 1024, 'm' => 1024 ** 2, 'g' => 1024 ** 3];
-        $unit = strtolower(substr($postMaxSize, -1));
-        $limit = (int)$postMaxSize * (isset($units[$unit]) ? $units[$unit] : 1);
+        $limit = self::iniBytes($postMaxSize);
         $tooLarge = !$post && !$files && $action !== '' && $limit > 0 && $length > $limit;
         if (!$post && !$tooLarge) {
             return null;
@@ -378,6 +375,23 @@ class FetchIt
         }
 
         return $tooLarge ? ['status' => 413, 'body' => $this->json($this->error('fetchit_err_too_large'))] : null;
+    }
+
+
+    /**
+     * The bytes of a size of php.ini, as 8M; 0 for no limit.
+     *
+     * @param string $size
+     *
+     * @return int
+     */
+    private static function iniBytes($size)
+    {
+        // ini_parse_quantity() is only in PHP 8.2 and later.
+        $units = ['k' => 1024, 'm' => 1024 ** 2, 'g' => 1024 ** 3];
+        $unit = strtolower(substr($size, -1));
+
+        return max(0, (int)$size * (isset($units[$unit]) ? $units[$unit] : 1));
     }
 
 
@@ -754,6 +768,9 @@ class FetchIt
             'notifierCloseLabel' => $this->config['default_notifier'] ? $this->lexiconOrEmpty('fetchit_notifier_close') : '',
             'requestErrorMessage' => $this->modx->lexicon('fetchit_err_request'),
             'timeoutMessage' => $this->modx->lexicon('fetchit_err_timeout'),
+            'maxSize' => self::iniBytes((string)ini_get('post_max_size')),
+            'maxFileSize' => self::iniBytes((string)ini_get('upload_max_filesize')),
+            'tooLargeMessage' => $this->modx->lexicon('fetchit_err_too_large'),
             'pow' => $this->guard()->pow(),
             'captcha' => $captcha !== null ? ['provider' => $captcha['provider'], 'siteKey' => $captcha['siteKey']] : null,
             'captchaErrorMessage' => $captcha !== null ? $this->modx->lexicon('fetchit_err_captcha_client') : '',
