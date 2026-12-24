@@ -820,6 +820,7 @@
 					"X-FetchIt-Action": this.config.action
 				}
 			});
+			this.setMessageRoles();
 			this.captcha = createCaptcha(this.form, this.config.captcha);
 			this.prepareEvents();
 			FetchIt.forms.push(this.form);
@@ -835,6 +836,7 @@
 				const data = fingerprint(formData);
 				formData.set("pageId", String(this.config.pageId));
 				this.formData = formData;
+				const focused = document.activeElement;
 				this.clearErrors();
 				this.clearFormMessages();
 				FetchIt.notify("before");
@@ -939,6 +941,7 @@
 						this.pending = false;
 						(_this$captcha2 = this.captcha) === null || _this$captcha2 === void 0 || _this$captcha2.reset();
 					}
+					if (shown && !(response === null || response === void 0 ? void 0 : response.success)) this.focusFirstError(focused);
 				}
 			}, { signal });
 			this.form.addEventListener("reset", () => {
@@ -1407,6 +1410,30 @@
 			window.location.assign(target.href);
 			return !sameDocument;
 		}
+		/**
+		* Announce the messages of the form to screen readers: a role for the
+		* elements that have none of their own. Set at the start, as a live region
+		* has to be there before its text.
+		*/
+		setMessageRoles() {
+			this.form.querySelectorAll("[data-success]:not([role])").forEach((element) => element.setAttribute("role", "status"));
+			this.form.querySelectorAll("[data-validation-error]:not([role])").forEach((element) => element.setAttribute("role", "alert"));
+		}
+		/**
+		* Focus the first invalid field that takes the focus: a hidden one does
+		* not (config.focusError; a config without it, from a page cached by an
+		* earlier version, has it on). A visitor who went elsewhere since the
+		* submission, or a dialog with the message, keeps the focus; focused is
+		* the element that had it then.
+		*/
+		focusFirstError(focused) {
+			const active = document.activeElement;
+			if (this.config.focusError === false || active && active !== focused && active !== document.body && !this.form.contains(active)) return;
+			this.elements.filter((field) => field.getAttribute("aria-invalid") === "true").some((field) => {
+				field.focus();
+				return document.activeElement === field;
+			});
+		}
 		clearErrors() {
 			this.fields.forEach((field) => this.clearError(field.getAttribute("name")));
 		}
@@ -1418,6 +1445,7 @@
 			});
 			const errors = this.getErrors(name);
 			errors.forEach((error) => {
+				fields.forEach((field) => FetchIt.describe(field, error.id, false));
 				error.style.display = "none";
 				error.innerHTML = "";
 			});
@@ -1431,7 +1459,8 @@
 		}
 		setError(name, message = "") {
 			if (!FetchIt.hasErrorMessage(message)) return;
-			this.getFields(name).forEach((field) => {
+			const fields = this.getFields(name);
+			fields.forEach((field) => {
 				if (this.inputInvalidClasses) field.classList.add(...this.inputInvalidClasses);
 				field.setAttribute("aria-invalid", "true");
 			});
@@ -1440,6 +1469,8 @@
 				const safeMessage = FetchIt.sanitizeHTML(String(message)).trim();
 				error.style.display = "";
 				error.textContent = safeMessage;
+				error.id || (error.id = FetchIt.newErrorId());
+				fields.forEach((field) => FetchIt.describe(field, error.id, true));
 			});
 		}
 		clearFormMessages() {
@@ -1508,6 +1539,29 @@
 		*/
 		static escapeAttribute(value) {
 			return value.replace(/["\\]/g, "\\$&");
+		}
+		/**
+		* An id no element of the page has, for a [data-error] without one.
+		*/
+		static newErrorId() {
+			let id;
+			do
+				id = `fetchit-error-${++FetchIt.lastErrorId}`;
+			while (document.getElementById(id));
+			return id;
+		}
+		/**
+		* Add an id to aria-describedby of a field or take it out; the other ids
+		* there, a hint of the field for example, stay.
+		*/
+		static describe(field, id, on) {
+			var _field$getAttribute;
+			const before = ((_field$getAttribute = field.getAttribute("aria-describedby")) !== null && _field$getAttribute !== void 0 ? _field$getAttribute : "").split(/\s+/).filter(Boolean);
+			const ids = before.filter((other) => other !== id);
+			if (on) ids.push(id);
+			else if (ids.length === before.length) return;
+			if (ids.length) field.setAttribute("aria-describedby", ids.join(" "));
+			else field.removeAttribute("aria-describedby");
 		}
 		/**
 		* Call a FetchIt.Message hook. A broken notifier is logged; it must not
@@ -1657,6 +1711,7 @@
 	_defineProperty(FetchIt, "defaultRequestErrorMessage", "Could not send the form. Please try again.");
 	_defineProperty(FetchIt, "tokenField", "fetchit_token");
 	_defineProperty(FetchIt, "powField", "fetchit_pow");
+	_defineProperty(FetchIt, "lastErrorId", 0);
 	_defineProperty(FetchIt, "events", {
 		before: "fetchit:before",
 		success: "fetchit:success",
