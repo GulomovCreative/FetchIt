@@ -286,6 +286,41 @@ class FetchItPackage
 
 
     /**
+     * Add dashboard widgets. Which dashboards show them is up to the site.
+     */
+    protected function widgets()
+    {
+        /** @noinspection PhpIncludeInspection */
+        $widgets = include($this->config['elements'] . 'widgets.php');
+        if (!is_array($widgets)) {
+            $this->modx->log(modX::LOG_LEVEL_ERROR, 'Could not package in Dashboard Widgets');
+
+            return;
+        }
+        $attributes = [
+            xPDOTransport::UNIQUE_KEY => 'name',
+            xPDOTransport::PRESERVE_KEYS => false,
+            xPDOTransport::UPDATE_OBJECT => true,
+            xPDOTransport::RELATED_OBJECTS => false,
+        ];
+        foreach ($widgets as $name => $data) {
+            /** @var modDashboardWidget $widget */
+            $widget = $this->modx->newObject('modDashboardWidget');
+            $widget->fromArray(array_merge([
+                'name' => $name,
+                'type' => 'file',
+                'content' => '[[++core_path]]components/' . $this->config['name_lower'] . '/elements/widgets/' . $data['file'] . '.php',
+                'namespace' => $this->config['name_lower'],
+                'lexicon' => $this->config['name_lower'] . ':default',
+                'size' => 'half',
+            ], $data), '', true, true);
+            $this->builder->putVehicle($this->builder->createVehicle($widget, $attributes));
+        }
+        $this->modx->log(modX::LOG_LEVEL_INFO, 'Packaged in ' . count($widgets) . ' Dashboard Widgets');
+    }
+
+
+    /**
      * @param $filename
      *
      * @return string

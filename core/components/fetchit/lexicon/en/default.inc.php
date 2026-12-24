@@ -32,3 +32,17 @@ $_lang['fetchit_notifier_close'] = 'Close';
 $_lang['fetchit_trap_label'] = 'Leave this field empty';
 $_lang['fetchit_err_has_errors'] = 'The form has errors';
 $_lang['fetchit_success_submit'] = 'The form has been successfully submitted';
+
+$_lang['fetchit_widget'] = 'FetchIt: spam protection';
+$_lang['fetchit_widget_desc'] = 'Submissions of forms the protection let through and refused over the last 7 days, by reason.';
+$_lang['fetchit_widget_accepted'] = 'Let through';
+$_lang['fetchit_widget_token'] = 'Token (expired, used or missing)';
+$_lang['fetchit_widget_rate'] = 'Limit of submissions';
+$_lang['fetchit_widget_trap'] = 'Trap field';
+$_lang['fetchit_widget_pow'] = 'Proof of work';
+$_lang['fetchit_widget_too_fast'] = 'Sent too fast';
+$_lang['fetchit_widget_captcha'] = 'Captcha not passed';
+$_lang['fetchit_widget_captcha_unavailable'] = 'Captcha unavailable';
+$_lang['fetchit_widget_plugin'] = 'Refused by a plugin';
+$_lang['fetchit_widget_total'] = 'Total';
+$_lang['fetchit_widget_unavailable'] = 'The counters cannot be read, see the error log.';

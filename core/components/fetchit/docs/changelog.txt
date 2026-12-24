@@ -62,6 +62,10 @@ FetchIt 4 replaces both with one package and installs over either of them.
   after the form was taken off the page, unless a listener on the way calls
   `stopPropagation()`. `event.target` is no longer always `document`: take
   the form from `event.detail.form`.
+- A dashboard widget with what the protection did over the last 7 days: the
+  submissions let through and those refused, by reason, for each day. The
+  counters are in the protection store, with no addresses and nothing of the
+  forms. Add the widget to a dashboard in the manager.
 
 ### Changed
 

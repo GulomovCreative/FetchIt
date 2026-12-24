@@ -2,8 +2,8 @@
 
 /**
  * Where FetchItGuard keeps what must outlive a request: the marks of used
- * tokens, the rate limit counters, the answers to submissions sent with retries
- * and, with fetchit.page_cache, the properties of the forms. fetchit.protection.store picks one:
+ * tokens, the rate limit counters, the answers to submissions sent with retries,
+ * the daily tallies of what the protection did and, with fetchit.page_cache, the properties of the forms. fetchit.protection.store picks one:
  * FetchItFileStore (files, the default) or FetchItDbStore (a table, shared
  * by several servers).
  */
@@ -23,6 +23,9 @@ interface FetchItStore
 
     /** Seconds the answer to a submission is kept for its retries */
     const ANSWER_TTL = 3600;
+
+    /** Seconds the tallies of a day are kept: 7 days */
+    const TALLY_TTL = 604800;
 
     /**
      * Mark the nonce of a token as used.
@@ -111,6 +114,24 @@ interface FetchItStore
      * @return bool false when the store failed (logged)
      */
     public function release($key);
+
+    /**
+     * Add one to a tally of a day. A failure is logged and changes nothing
+     * for the submission.
+     *
+     * @param string $day YYYY-MM-DD
+     * @param string $name Lowercase letters and "_"
+     * @param int $now
+     */
+    public function tally($day, $name, $now);
+
+    /**
+     * The tallies kept, those of days that have expired possibly among them.
+     *
+     * @return array|null day => [name => number]; null when the store failed
+     *     (logged)
+     */
+    public function tallies();
 
     /**
      * Drop what expired; called now and then.

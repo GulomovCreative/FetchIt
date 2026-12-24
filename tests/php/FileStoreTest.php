@@ -59,6 +59,23 @@ class FileStoreTest extends TestCase
         $this->assertStringContainsString('forms are refused until it is writable', $this->logged[0]);
     }
 
+    public function testTalliesAreKeptByDayForAWeek()
+    {
+        $store = $this->store();
+        $day = strtotime('2026-01-10 12:00:00');
+        $this->assertSame([], $store->tallies());
+        $store->tally('2026-01-10', 'too_fast', $day);
+        $store->tally('2026-01-10', 'too_fast', $day);
+        $store->tally('2026-01-10', 'accepted', $day);
+
+        $this->assertSame(['2026-01-10' => ['too_fast' => 2, 'accepted' => 1]], $store->tallies());
+
+        $store->tally('2026-01-17', 'accepted', $day + 7 * 86400);
+        $store->tally('2026-01-18', 'accepted', $day + 8 * 86400);
+        $this->assertSame(['2026-01-17', '2026-01-18'], array_keys($store->tallies()));
+        $this->assertSame([], $this->logged);
+    }
+
     public function testTheCounterGrowsAndStartsAgainAfterTheWindow()
     {
         $store = $this->store();
