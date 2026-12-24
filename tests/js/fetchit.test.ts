@@ -977,6 +977,30 @@ describe('the target of the events', () => {
     expect(success).toHaveBeenCalledOnce()
   })
 
+  it('dispatches a refusal on the form', async () => {
+    const form = mountForm()
+    FetchIt.create(config())
+    respond({ success: false, message: 'Check the form', data: {} })
+    const error = vi.fn()
+    form.addEventListener('fetchit:error', error)
+
+    await submit(form)
+
+    expect(error).toHaveBeenCalledOnce()
+  })
+
+  it('does not let a listener cancel a reset', () => {
+    const form = mountForm()
+    FetchIt.create(config())
+    const reset = vi.fn((event: Event) => event.preventDefault())
+    form.addEventListener('fetchit:reset', reset)
+
+    form.reset()
+
+    expect(reset).toHaveBeenCalledOnce()
+    expect(reset.mock.calls[0]![0].defaultPrevented).toBe(false)
+  })
+
   it('is cancelled by a listener on the form', async () => {
     const form = mountForm()
     FetchIt.create(config())
@@ -1020,10 +1044,13 @@ describe('the target of the events', () => {
     } else {
       on('fetchit:success', cancel)
     }
+    const prevented: boolean[] = []
+    on('fetchit:success', event => prevented.push(event.defaultPrevented))
 
     await submit(form)
 
     expect(field(form, 'name').value).toBe('Typed')
+    expect(prevented).toEqual([true])
   })
 
   it('reaches document from a shadow root', async () => {
