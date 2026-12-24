@@ -73,6 +73,8 @@ FetchIt 4 replaces both with one package and installs over either of them.
   error, and `[data-validation-error]` and `[data-success]` without a role of
   their own get `role="alert"` and `role="status"`. In `tpl.FetchIt.example`
   the errors are now outside `<label>`.
+- hCaptcha as a provider of `fetchit.captcha` (`hcaptcha`), with the same
+  messages, log and reset of the widget as the other captchas.
 
 ### Changed
 
