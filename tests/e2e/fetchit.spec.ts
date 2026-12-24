@@ -352,6 +352,13 @@ test('sends the form under a Content-Security-Policy without inline scripts', as
     await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': "script-src 'self'" } })
   })
   await page.goto(`/index.php?id=${fixtures.custom}`)
+  // The policy is in force: inline code does not run.
+  expect(await page.evaluate(() => {
+    const script = document.createElement('script')
+    script.textContent = 'window.inlineRan = true'
+    document.head.append(script)
+    return 'inlineRan' in window
+  })).toBe(false)
 
   await page.locator('input[name="email"]').fill('ann@example.com')
   await page.getByRole('button', { name: 'Send' }).click()

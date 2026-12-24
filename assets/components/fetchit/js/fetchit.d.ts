@@ -129,8 +129,7 @@ interface FetchItNotifier {
 }
 
 /**
- * The options of FetchIt.observe(): the bootstrap of the page passes the
- * notifier settings.
+ * The options of FetchIt.observe(): the notifier settings of the page.
  */
 interface FetchItObserveOptions {
   /** Show the answers with the built-in notifier; see FetchItStatic.Message */
@@ -336,8 +335,8 @@ interface FetchItStatic {
   init(root?: ParentNode): void;
   /**
    * Handle the forms of this config, then observe() the page. Pages cached
-   * by FetchIt 4.0 call it, and so does the page for a class of the site
-   * with a create() of its own.
+   * by FetchIt 4.0 call it, and a class of the site with a create() of its
+   * own gets a call per form key on start.
    */
   create(config: FetchItConfig): void;
   /** The built-in notifier, e.g. for FetchIt.Message without the setting */

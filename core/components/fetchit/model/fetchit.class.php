@@ -845,12 +845,12 @@ class FetchIt
 
     /**
      * The inline code that starts the forms of the page once the deferred
-     * scripts have run, for a class or a script of the site: only inline
-     * code sees a top-level "class" declaration, and a script of the site
-     * may not start the forms itself. It takes the options from the tag of
-     * the script, so the forms are not started twice; where a
-     * Content-Security-Policy blocks it, they stay there and the script
-     * starts the forms. tests/fixtures/bootstrap.html is its output for the
+     * scripts have run, for a class or a script of the site: fetchit.js
+     * finds a class by its name only as a property of window, and a script
+     * of the site may not start the forms itself. It takes out the
+     * <meta name="fetchit">, so fetchit.js does not start the forms again;
+     * where a Content-Security-Policy blocks it, the tag stays and
+     * fetchit.js, if the page has it, starts the forms. tests/fixtures/bootstrap.html is its output for the
      * class name Forms. The class may be a window property, a top-level
      * "class" declaration (no window property) or a dotted name. Without
      * the script (blocked, failed, a misspelt class name) the forms fall
@@ -868,7 +868,7 @@ class FetchIt
     {
         return <<<HTML
 <script>
-document.querySelectorAll('script[data-fetchit-options]').forEach(script => script.removeAttribute('data-fetchit-options'));
+document.querySelectorAll('meta[name="fetchit"]').forEach(meta => meta.remove());
 window.addEventListener('DOMContentLoaded', () => {
   let FetchItClass;
   let missing;
@@ -921,10 +921,11 @@ HTML;
 
 
     /**
-     * Called by the plugin at OnWebPagePrerender: add the frontend script,
-     * with the options it starts the forms with, and the script of the
-     * captcha provider to <head> once, if loadScript() ran in this request or the page
-     * has the SCRIPT_MARKER of FetchItScript, which is taken out. A
+     * Called by the plugin at OnWebPagePrerender: add the options
+     * the forms are started with, the script of the captcha provider, the
+     * frontend script and, for a class or a script of the site,
+     * bootstrapScript() to <head> once, if loadScript() ran in this request
+     * or the page has the SCRIPT_MARKER of FetchItScript, which is taken out. A
      * fragment without <head> and <body> gets nothing. The built-in
      * notifier is part of the frontend script.
      */
@@ -981,10 +982,7 @@ HTML;
         $js = str_replace('[[+assetsUrl]]', $this->config['assetsUrl'], $js);
         $classname = trim($this->modx->getOption('fetchit.frontend.js.classname', null, 'FetchIt', true));
         $options = $this->scriptOptions();
-        $assets = [
-            '<script src="' . $this->withVersion($js) . '" defer data-fetchit-class="' . htmlspecialchars($classname, ENT_QUOTES, 'UTF-8')
-                . '" data-fetchit-options="' . htmlspecialchars($options, ENT_QUOTES, 'UTF-8') . '"></script>',
-        ];
+        $assets = ['<script src="' . $this->withVersion($js) . '" defer></script>'];
         $bundled = [$this->config['assetsUrl'] . 'js/fetchit.js', $this->config['assetsUrl'] . 'js/fetchit.min.js'];
         if ($classname !== 'FetchIt' || !in_array(preg_replace('/[?#].*/s', '', $js), $bundled, true)) {
             $assets[] = $this->bootstrapScript($classname, $options);
@@ -994,6 +992,11 @@ HTML;
         if ($captcha = $this->guard()->activeCaptcha()) {
             array_unshift($assets, '<script src="' . htmlspecialchars($captcha['script'], ENT_QUOTES) . '" defer></script>');
         }
+
+        // Not attributes of the script: a plugin that merges the scripts of
+        // the page would lose them.
+        array_unshift($assets, '<meta name="fetchit" data-class="' . htmlspecialchars($classname, ENT_QUOTES, 'UTF-8')
+            . '" content="' . htmlspecialchars($options, ENT_QUOTES, 'UTF-8') . '">');
 
         $found = preg_match('#<head\b[^>]*>(.*?)</head>#is', $output, $head, PREG_OFFSET_CAPTURE);
         if (!$found) {

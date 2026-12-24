@@ -601,7 +601,7 @@ class FetchItTest extends TestCase
         $html = $this->render("<html><head>\n<title>T</title>\n<script src=\"/app.js\"></script>\n</head><body></body></html>");
 
         $this->assertMatchesRegularExpression(
-            '#<script src="/assets/components/fetchit/js/fetchit\.js\?v=[^"]+" defer data-fetchit-class="FetchIt" data-fetchit-options="[^"]+"></script>\s*<script src="/app\.js">#',
+            '#<meta name="fetchit" data-class="FetchIt" content="[^"]+">\s*<script src="/assets/components/fetchit/js/fetchit\.js\?v=[^"]+" defer></script>\s*<script src="/app\.js">#',
             $html
         );
     }
@@ -610,7 +610,7 @@ class FetchItTest extends TestCase
     {
         $html = $this->render('<html><head><title>T</title></head><body></body></html>');
 
-        $this->assertMatchesRegularExpression('#fetchit\.js\?v=[^"]+" defer data-fetchit-class="FetchIt" data-fetchit-options="[^"]+"></script>\n</head>#', $html);
+        $this->assertMatchesRegularExpression('#fetchit\.js\?v=[^"]+" defer></script>\n</head>#', $html);
     }
 
     public function testTheNotifierNeedsNoFilesOfItsOwn()
@@ -744,7 +744,7 @@ class FetchItTest extends TestCase
 
         $this->fetchit()->registerScript();
 
-        $this->assertStringContainsString('/js/fetchit.js?v=4.0.0" defer ', $this->modx->resource->_output);
+        $this->assertStringContainsString('/js/fetchit.js?v=4.0.0" defer></script>', $this->modx->resource->_output);
     }
 
     public function testMarkerIsRemovedThroughAResourceWrapperWithoutAHead()
@@ -791,14 +791,14 @@ class FetchItTest extends TestCase
     {
         $html = $this->render('<HTML><HEAD prefix="og: x"><SCRIPT src="/a.js"></SCRIPT></HEAD></HTML>');
 
-        $this->assertMatchesRegularExpression('#<HEAD prefix="og: x"><script src="[^"]+fetchit\.js[^"]*" defer data-fetchit-class="FetchIt" data-fetchit-options="[^"]+"></script>\s*<SCRIPT src="/a\.js">#', $html);
+        $this->assertMatchesRegularExpression('#<HEAD prefix="og: x"><meta name="fetchit" data-class="FetchIt" content="[^"]+">\s*<script src="[^"]+fetchit\.js[^"]*" defer></script>\s*<SCRIPT src="/a\.js">#', $html);
     }
 
     public function testScriptsInTheBodyDoNotCount()
     {
         $html = $this->render('<html><head><title>T</title></head><body><script src="/b.js"></script></body></html>');
 
-        $this->assertMatchesRegularExpression('#fetchit\.js[^"]*" defer data-fetchit-class="FetchIt" data-fetchit-options="[^"]+"></script>\s*</head>#', $html);
+        $this->assertMatchesRegularExpression('#fetchit\.js[^"]*" defer></script>\s*</head>#', $html);
     }
 
     /**
@@ -923,7 +923,7 @@ class FetchItTest extends TestCase
 
     private function options($html)
     {
-        $this->assertSame(1, preg_match('#data-fetchit-options="([^"]*)"#', $html, $match), $html);
+        $this->assertSame(1, preg_match('#<meta name="fetchit" data-class="[^"]*" content="([^"]*)">#', $html, $match), $html);
 
         return json_decode(html_entity_decode($match[1], ENT_QUOTES, 'UTF-8'), true);
     }
@@ -944,6 +944,24 @@ class FetchItTest extends TestCase
         $this->assertSame(['defaultNotifier' => false, 'notifierCloseLabel' => ''], $this->options($html));
     }
 
+    public function testTheInlineCodeFollowsTheOptionsItTakesOut()
+    {
+        $html = $this->render('<html><head></head><body></body></html>', ['fetchit.frontend.js.classname' => 'Forms']);
+
+        $this->assertMatchesRegularExpression(
+            '#<meta name="fetchit" data-class="Forms" content="[^"]+">\s*<script src="[^"]+" defer></script>\s*<script>\ndocument\.querySelectorAll#',
+            $html
+        );
+    }
+
+    public function testSpacesAroundTheClassNameAreIgnored()
+    {
+        $html = $this->render('<html><head></head></html>', ['fetchit.frontend.js.classname' => ' FetchIt ']);
+
+        $this->assertSame(1, substr_count($html, '<script'));
+        $this->assertStringContainsString('data-class="FetchIt"', $html);
+    }
+
     public function testTheBootstrapUsesTheConfiguredClassName()
     {
         $html = $this->render('<html><head></head><body></body></html>', ['fetchit.frontend.js.classname' => 'App.Forms']);
@@ -953,7 +971,7 @@ class FetchItTest extends TestCase
         $this->assertStringContainsString('try { FetchItClass = App.Forms; } catch (e) { missing = e; }', $this->bootstrap($html));
         $this->assertStringContainsString("console.error('FetchIt: App.Forms is not loaded;", $this->bootstrap($html));
         // For the script, when a Content-Security-Policy blocks the code.
-        $this->assertStringContainsString('data-fetchit-class="App.Forms"', $html);
+        $this->assertStringContainsString('data-class="App.Forms"', $html);
     }
 
     public function testTheBootstrapGetsTheNotifier()
