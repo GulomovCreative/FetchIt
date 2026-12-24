@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Документация FetchIt / Documentation
+  - name: Документация FetchIt
     url: https://docs.modx.pro/components/fetchit/
-    about: Примеры и настройки компонента / Examples and settings, in Russian
+    about: Примеры и настройки компонента
+  - name: FetchIt documentation
+    url: https://docs.modx.pro/en/components/fetchit/
+    about: Examples and settings of the component

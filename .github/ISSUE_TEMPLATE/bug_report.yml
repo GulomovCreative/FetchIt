@@ -1,5 +1,5 @@
 name: Баг / Bug
-description: Что-то сломалось или ведёт себя не так / Something is broken or behaves wrong
+description: Что-то сломалось или ведёт себя не так / Something is broken or does not behave as it should
 title: "[bug]: "
 labels: ["bug"]
 body:
@@ -41,7 +41,7 @@ body:
     id: snippet
     attributes:
       label: Вызов сниппета, фрагмент чанка / Snippet call, chunk fragment
-      description: Минимальный код, который воспроизводит баг. / The least code that reproduces the bug.
+      description: Минимальный код, который воспроизводит баг. / The minimal code that reproduces the bug.
       render: php
     validations:
       required: false
