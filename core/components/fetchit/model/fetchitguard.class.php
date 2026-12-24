@@ -41,7 +41,7 @@
  *
  * With protection on, every check adds one to a tally of the day in the
  * store: "accepted", "trap" or the reason of the refusal, with no address and
- * nothing of the form. The dashboard widget shows them (tallies()).
+ * nothing of the form. Refusals because the store failed are only logged. The dashboard widget shows them (tallies()).
  */
 class FetchItGuard
 {
@@ -86,7 +86,7 @@ class FetchItGuard
     /** @var bool[] The setting problems logged in this request */
     protected $warned = [];
 
-    /** @var FetchItStore|null|false Where marks and counters live; false until store() picked it */
+    /** @var FetchItStore|null|false Where the state of the protection lives; false until store() picked it */
     protected $store = false;
 
     /** @var bool Whether the last withinRateLimit() refused because its counter could not be stored */
@@ -294,7 +294,8 @@ class FetchItGuard
 
     /**
      * Check a submission. Marks its token as used and counts it for the rate
-     * limit; removes the service fields from $post, $_POST and $_REQUEST.
+     * limit; removes the service fields from $post, $_POST and $_REQUEST;
+     * with protection on, adds the outcome to the tallies of the day.
      * Afterwards nextToken() and reason() tell what to send back.
      *
      * @param string $action
@@ -342,7 +343,7 @@ class FetchItGuard
 
 
     /**
-     * The checks of check().
+     * What check() does, without the tally.
      *
      * @param string $action
      * @param array $post
@@ -733,7 +734,7 @@ class FetchItGuard
 
 
     /**
-     * Where marks, counters and the properties of forms live.
+     * Where the state of the protection lives, see FetchItStore.
      * fetchit.protection.store: files (the default) or db; null for anything
      * else, and the forms are refused.
      *

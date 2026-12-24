@@ -515,7 +515,9 @@ class GuardTest extends TestCase
         }
         $this->modx->options['fetchit.protection.store'] = $store;
         $this->modx->options['fetchit.protection.rate_limit'] = 0;
-        // mark() prunes at random against the real clock, so the days are relative to it.
+        // mark() prunes at random against the real clock, so the days are relative
+        // to it, and the rate counter of noon outlives the day.
+        $this->modx->options['fetchit.protection.rate_window'] = 86400;
         $this->now = strtotime('yesterday 12:00');
 
         $this->submit();
@@ -564,6 +566,7 @@ class GuardTest extends TestCase
 
         $this->assertNull($this->submit());
         $this->assertLogged('the counters of the dashboard widget miss submissions');
+        $this->assertNull($this->guard()->tallies(), 'Not zeros');
     }
 
     public function testTheWidgetShowsTheTallies()
@@ -571,11 +574,20 @@ class GuardTest extends TestCase
         $modx = $this->modx;
         $file = MODX_CORE_PATH . 'components/fetchit/elements/widgets/fetchit.php';
         // The widget takes the shared instance, with the real clock.
-        FetchIt::service($modx)->guard()->store()->tally(date('Y-m-d'), 'too_fast', time());
+        $store = FetchIt::service($modx)->guard()->store();
+        $outcomes = ['accepted', 'token', 'rate', 'trap', 'pow', 'too_fast', 'captcha', 'captcha_unavailable', 'plugin'];
+        foreach ($outcomes as $i => $outcome) {
+            for ($n = 0; $n <= $i; $n++) {
+                $store->tally(date('Y-m-d'), $outcome, time());
+            }
+            $store->tally(date('Y-m-d', strtotime('-1 day')), $outcome, time());
+        }
 
         $html = include $file;
-        $this->assertStringContainsString('<th scope="row">fetchit_widget_too_fast</th><td>1</td><td>0</td>', $html);
-        $this->assertStringContainsString('<th scope="row">fetchit_widget_accepted</th><td>0</td>', $html);
+        foreach ($outcomes as $i => $outcome) {
+            $this->assertStringContainsString('<th scope="row">fetchit_widget_' . $outcome . '</th><td>' . ($i + 1) . '</td><td>1</td>'
+                . str_repeat('<td>0</td>', 5) . '<td>' . ($i + 2) . '</td></tr>', $html);
+        }
 
         $modx->options['fetchit.protection.store'] = 'typo';
         $modx->legacyServices = [];

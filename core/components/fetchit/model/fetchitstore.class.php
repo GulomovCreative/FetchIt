@@ -2,8 +2,10 @@
 
 /**
  * Where FetchItGuard keeps what must outlive a request: the marks of used
- * tokens, the rate limit counters, the answers to submissions sent with retries,
- * the daily tallies of what the protection did and, with fetchit.page_cache, the properties of the forms. fetchit.protection.store picks one:
+ * tokens, the rate limit counters, the answers to submissions sent with
+ * retries, the daily tallies of what the protection did and, with
+ * fetchit.page_cache, the properties of the forms. fetchit.protection.store
+ * picks one:
  * FetchItFileStore (files, the default) or FetchItDbStore (a table, shared
  * by several servers).
  */

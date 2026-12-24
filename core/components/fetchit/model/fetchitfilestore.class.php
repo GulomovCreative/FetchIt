@@ -1,10 +1,11 @@
 <?php
 
 /**
- * The store of FetchItGuard in files, as FetchIt 4.0 kept it. A used token
- * gets a mark file under core/cache/fetchit/tokens/, created atomically,
- * which "Clear cache" does not touch. A rate counter lives in the MODX cache:
- * approximate, and reset by "Clear cache". Each server has its own files;
+ * The store of FetchItGuard in files. Under core/cache/fetchit/, which "Clear
+ * cache" does not touch: a mark file per used token (tokens/), created
+ * atomically, the properties of forms (forms/), the answers to submissions
+ * (answers/) and the tallies of each day (tallies/). A rate counter lives in
+ * the MODX cache: approximate, and reset by "Clear cache". Each server has its own files;
  * FetchItDbStore is for several.
  */
 class FetchItFileStore implements FetchItStore
@@ -400,14 +401,23 @@ class FetchItFileStore implements FetchItStore
 
             return;
         }
-        $content = (string)stream_get_contents($handle);
-        $tallies = json_decode((string)substr($content, strlen(self::HIDE)), true) ?: [];
+        $content = stream_get_contents($handle);
+        $tallies = $this->decodeTallies($content);
+        if ($tallies === null) {
+            call_user_func($this->log, "the counters in {$dir}{$day}.php cannot be read; the day is counted anew");
+            $tallies = [];
+        }
         $tallies[$name] = (isset($tallies[$name]) ? $tallies[$name] : 0) + 1;
         $new = self::HIDE . json_encode($tallies);
         rewind($handle);
-        fwrite($handle, $new);
-        ftruncate($handle, strlen($new));
+        // Cut only after a whole write: on a full disk it would add zero bytes.
+        $written = @fwrite($handle, $new) === strlen($new) && ftruncate($handle, strlen($new));
         fclose($handle);
+        if (!$written) {
+            call_user_func($this->log, "could not write to {$dir}; the counters of the dashboard widget miss submissions");
+
+            return;
+        }
 
         if ($content === '') {
             $oldest = date('Y-m-d', $now - self::TALLY_TTL);
@@ -425,16 +435,35 @@ class FetchItFileStore implements FetchItStore
      */
     public function tallies()
     {
+        $dir = $this->tallyPath();
+        if (!file_exists(rtrim($dir, '/'))) {
+            return [];
+        }
+        // Not writable: the days since then would show as zeros.
+        $files = is_dir($dir) && is_writable($dir) ? @scandir($dir) : false;
+        if ($files === false) {
+            call_user_func($this->log, "{$dir} cannot be read or written; the dashboard widget shows no counters");
+
+            return null;
+        }
+
         $tallies = [];
-        foreach (glob($this->tallyPath() . '*.php') ?: [] as $file) {
-            $handle = @fopen($file, 'r');
-            if ($handle === false || !flock($handle, LOCK_SH)) {
-                call_user_func($this->log, "{$file} cannot be read; the dashboard widget shows no counters");
+        foreach (preg_grep('/^\d{4}-\d\d-\d\d\.php$/D', $files) as $file) {
+            $handle = @fopen($dir . $file, 'r');
+            if ($handle === false && !file_exists($dir . $file)) {
+                // The first tally of a day has just dropped it.
+                continue;
+            }
+            $counts = $handle !== false && flock($handle, LOCK_SH) ? $this->decodeTallies(stream_get_contents($handle)) : null;
+            if ($handle !== false) {
+                fclose($handle);
+            }
+            if ($counts === null) {
+                call_user_func($this->log, "the counters in {$dir}{$file} cannot be read; the dashboard widget shows no counters");
 
                 return null;
             }
-            $tallies[basename($file, '.php')] = json_decode((string)substr((string)stream_get_contents($handle), strlen(self::HIDE)), true) ?: [];
-            fclose($handle);
+            $tallies[basename($file, '.php')] = $counts;
         }
 
         return $tallies;
@@ -442,8 +471,30 @@ class FetchItFileStore implements FetchItStore
 
 
     /**
+     * The tallies in the content of a file; an empty one was just created.
+     *
+     * @param string|false $content
+     *
+     * @return int[]|null null when they cannot be read
+     */
+    protected function decodeTallies($content)
+    {
+        if ($content === '') {
+            return [];
+        }
+        if ($content === false || strpos($content, self::HIDE) !== 0) {
+            return null;
+        }
+        $tallies = json_decode(substr($content, strlen(self::HIDE)), true);
+
+        return is_array($tallies) ? array_map('intval', $tallies) : null;
+    }
+
+
+    /**
      * One random shard of the marks, one of the forms and one of the answers,
-     * so that one run stays small however many there are.
+     * so that one run stays small however many there are. The tallies are not
+     * here: tally() drops the old days itself.
      *
      * {@inheritdoc}
      */

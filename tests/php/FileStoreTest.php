@@ -76,6 +76,50 @@ class FileStoreTest extends TestCase
         $this->assertSame([], $this->logged);
     }
 
+    /**
+     * @dataProvider brokenTallies
+     */
+    public function testBrokenTalliesAreNotZerosAndTheDayIsCountedAnew($content)
+    {
+        $store = $this->store();
+        $store->tally('2026-01-10', 'accepted', 1000);
+        $file = $this->modx->getCachePath() . 'fetchit/tallies/2026-01-10.php';
+        $this->assertStringStartsWith(FetchItFileStore::HIDE, file_get_contents($file));
+        file_put_contents($file, $content);
+
+        $this->assertNull($store->tallies());
+        $this->assertStringContainsString('the dashboard widget shows no counters', $this->logged[0]);
+
+        $store->tally('2026-01-10', 'accepted', 1000);
+        $this->assertStringContainsString('the day is counted anew', $this->logged[1]);
+        $this->assertSame(['2026-01-10' => ['accepted' => 1]], $store->tallies());
+    }
+
+    public function brokenTallies()
+    {
+        return [
+            'zero bytes' => [str_repeat("\0", 40)],
+            'cut' => [FetchItFileStore::HIDE . '{"accepted":1'],
+            'not a list' => [FetchItFileStore::HIDE . '5'],
+        ];
+    }
+
+    public function testTalliesOfManyAtOnceAreAllCounted()
+    {
+        $start = microtime(true) + 0.3;
+        $processes = [];
+        for ($i = 0; $i < 4; $i++) {
+            $processes[] = popen(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/tally-race.php')
+                . ' ' . escapeshellarg($this->modx->getCachePath()) . ' ' . $start, 'r');
+        }
+        foreach ($processes as $process) {
+            $this->assertSame('', stream_get_contents($process));
+            pclose($process);
+        }
+
+        $this->assertSame(['2026-01-10' => ['accepted' => 1200]], $this->store()->tallies());
+    }
+
     public function testTheCounterGrowsAndStartsAgainAfterTheWindow()
     {
         $store = $this->store();
