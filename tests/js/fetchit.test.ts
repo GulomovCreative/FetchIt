@@ -2773,23 +2773,29 @@ describe('the bootstrap of the page', () => {
   })
 })
 
+const loaded = () => document.dispatchEvent(new Event('DOMContentLoaded', { bubbles: true }))
+
+function mountOptions(name: string) {
+  const meta = document.createElement('meta')
+  meta.name = 'fetchit'
+  meta.setAttribute('data-class', name)
+  meta.content = '{"defaultNotifier":false,"notifierCloseLabel":""}'
+  document.body.append(meta)
+}
+
 function startPage(name: string, forms?: unknown) {
-  const script = document.createElement('script')
-  script.setAttribute('data-fetchit-class', name)
-  script.setAttribute('data-fetchit-options', '{"defaultNotifier":false,"notifierCloseLabel":""}')
-  // The attributes are all start() reads: jsdom does not run the script.
-  document.body.append(script)
+  mountOptions(name)
   const page = window as unknown as { Site?: unknown }
   page.Site = { Forms: forms }
   try {
-    document.dispatchEvent(new Event('DOMContentLoaded'))
+    loaded()
   } finally {
     delete page.Site
   }
 }
 
 describe('the script that starts the forms itself', () => {
-  it('observes the page with the options of its tag', () => {
+  it('observes the page with the options of its meta tag', () => {
     const observe = vi.spyOn(FetchIt, 'observe').mockImplementation(() => {})
     const create = vi.spyOn(FetchIt, 'create').mockImplementation(() => {})
     mountForms('a')
@@ -2801,20 +2807,52 @@ describe('the script that starts the forms itself', () => {
 
   it('leaves a page without the options to its inline code', () => {
     const observe = vi.spyOn(FetchIt, 'observe').mockImplementation(() => {})
-    document.dispatchEvent(new Event('DOMContentLoaded'))
+    loaded()
 
     expect(observe).not.toHaveBeenCalled()
   })
 
   it('does not start the forms again after the inline code', () => {
     const observe = vi.fn()
-    document.body.innerHTML = '<script data-fetchit-class="Forms" data-fetchit-options="{}"></script>'
+    mountOptions('Forms')
     runBootstrap({ observe })
     const own = vi.spyOn(FetchIt, 'observe').mockImplementation(() => {})
-    document.dispatchEvent(new Event('DOMContentLoaded'))
+    loaded()
 
     expect(observe).toHaveBeenCalledTimes(1)
     expect(own).not.toHaveBeenCalled()
+  })
+
+  it('starts after the listeners on document and before those on window', () => {
+    const calls: string[] = []
+    vi.spyOn(FetchIt, 'observe').mockImplementation(() => { calls.push('start') })
+    document.addEventListener('DOMContentLoaded', () => calls.push('document'), { once: true })
+    window.addEventListener('DOMContentLoaded', () => calls.push('window'), { once: true })
+    startPage('FetchIt')
+
+    expect(calls).toEqual(['document', 'start', 'window'])
+  })
+
+  it('starts once on load when the script missed DOMContentLoaded', () => {
+    const observe = vi.spyOn(FetchIt, 'observe').mockImplementation(() => {})
+    mountOptions('FetchIt')
+    window.dispatchEvent(new Event('load'))
+    window.dispatchEvent(new Event('load'))
+
+    expect(observe).toHaveBeenCalledTimes(1)
+  })
+
+  it('only observes for a class of the site that inherits create()', () => {
+    mountForms('a')
+    const create = vi.spyOn(FetchIt, 'create').mockImplementation(() => {})
+    const observe = vi.fn()
+    class Forms extends FetchIt {
+      static override observe (_options?: Parameters<typeof FetchIt.observe>[0]) { observe() }
+    }
+    startPage('Site.Forms', Forms)
+
+    expect(create).not.toHaveBeenCalled()
+    expect(observe).toHaveBeenCalledTimes(1)
   })
 
   it('calls create() of a class of the site once per form key, then observes', () => {
@@ -2845,11 +2883,11 @@ describe('the script that starts the forms itself', () => {
     expect(create.mock.calls.map(([options]) => options.action)).toEqual(['a'])
   })
 
-  it('tells what to check when the class is not a property of window', () => {
+  it.each([['Missing.Forms', 'window.Missing = Missing'], ['Site.Forms', 'Site.Forms is not loaded']])('tells what to check when %s is not a class of forms', (name, hint) => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    startPage('Missing.Forms')
+    startPage(name, {})
 
-    expect(String(vi.mocked(console.error).mock.calls[0]![0])).toContain('window.Missing.Forms = Missing.Forms')
+    expect(String(vi.mocked(console.error).mock.calls[0]![0])).toContain(hint)
   })
 })
 

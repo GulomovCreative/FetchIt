@@ -1397,20 +1397,24 @@ class FetchIt implements FetchItInstance {
 window.FetchIt = FetchIt
 
 /**
- * Start the forms of the page with the options in the tag of the script, so
- * no inline code is needed, which a Content-Security-Policy may block. The
- * tag has no options on a page cached before they were added, and the inline
- * code of a page that has its own takes them away: that code starts the forms.
+ * Start the forms of the page with the options in its <meta name="fetchit">,
+ * so no inline code is needed, which a Content-Security-Policy may block.
+ * Without the tag the inline code of the page starts the forms: a page cached
+ * by FetchIt 4.0 never had it, and the code for a class of the site takes it
+ * out, as start() does, so the forms are started once.
  */
 function start () {
-  const script = document.querySelector('script[data-fetchit-options]');
-  if (!script) {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="fetchit"]');
+  if (!meta) {
     return;
   }
-  const name = script.getAttribute('data-fetchit-class') || 'FetchIt';
+  meta.remove();
+  const name = meta.getAttribute('data-class') || 'FetchIt';
   const Class = name.split('.').reduce<any>((value, key) => value?.[key], window) as typeof FetchIt | undefined;
   if (!Class || (typeof Class.observe !== 'function' && typeof Class.create !== 'function')) {
-    console.error(`FetchIt: ${name} is not loaded; check that its script loads and the setting fetchit.frontend.js.classname. Where a Content-Security-Policy blocks inline scripts, the class must be a property of window: window.${name} = ${name}`);
+    // Of App.Forms, App is what window lacks.
+    const root = name.split('.')[0];
+    console.error(`FetchIt: ${name} is not loaded; check that its script loads and the setting fetchit.frontend.js.classname. Where a Content-Security-Policy blocks inline scripts, the class must be reachable from window: window.${root} = ${root}`);
     return;
   }
   // A class of the site without observe(), or with a create() of its own
@@ -1432,10 +1436,16 @@ function start () {
     });
   }
   if (typeof Class.observe === 'function') {
-    Class.observe(JSON.parse(script.getAttribute('data-fetchit-options')!));
+    Class.observe(JSON.parse(meta.content));
   }
 }
 
-// On document, not window: the listeners of the site on window find the
-// forms started, as they did with the inline code.
-document.addEventListener('DOMContentLoaded', start);
+// After the listeners of the site on document, which may set FetchIt.Message,
+// and before those on window, which look for the instances: the capture phase
+// of window comes first and adds start() as the last listener on document.
+window.addEventListener('DOMContentLoaded', () => document.addEventListener('DOMContentLoaded', start, { once: true }), true);
+// A script made async or delayed by an optimizer may miss DOMContentLoaded.
+window.addEventListener('load', start);
+if (document.readyState === 'complete') {
+  start();
+}

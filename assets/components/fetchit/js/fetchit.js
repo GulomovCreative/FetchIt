@@ -1809,18 +1809,21 @@
 	});
 	window.FetchIt = FetchIt;
 	/**
-	* Start the forms of the page with the options in the tag of the script, so
-	* no inline code is needed, which a Content-Security-Policy may block. The
-	* tag has no options on a page cached before they were added, and the inline
-	* code of a page that has its own takes them away: that code starts the forms.
+	* Start the forms of the page with the options in its <meta name="fetchit">,
+	* so no inline code is needed, which a Content-Security-Policy may block.
+	* Without the tag the inline code of the page starts the forms: a page cached
+	* by FetchIt 4.0 never had it, and the code for a class of the site takes it
+	* out, as start() does, so the forms are started once.
 	*/
 	function start() {
-		const script = document.querySelector("script[data-fetchit-options]");
-		if (!script) return;
-		const name = script.getAttribute("data-fetchit-class") || "FetchIt";
+		const meta = document.querySelector("meta[name=\"fetchit\"]");
+		if (!meta) return;
+		meta.remove();
+		const name = meta.getAttribute("data-class") || "FetchIt";
 		const Class = name.split(".").reduce((value, key) => value === null || value === void 0 ? void 0 : value[key], window);
 		if (!Class || typeof Class.observe !== "function" && typeof Class.create !== "function") {
-			console.error(`FetchIt: ${name} is not loaded; check that its script loads and the setting fetchit.frontend.js.classname. Where a Content-Security-Policy blocks inline scripts, the class must be a property of window: window.${name} = ${name}`);
+			const root = name.split(".")[0];
+			console.error(`FetchIt: ${name} is not loaded; check that its script loads and the setting fetchit.frontend.js.classname. Where a Content-Security-Policy blocks inline scripts, the class must be reachable from window: window.${root} = ${root}`);
 			return;
 		}
 		if (typeof Class.create === "function" && (typeof Class.observe !== "function" || Class !== window.FetchIt && Object.prototype.hasOwnProperty.call(Class, "create"))) {
@@ -1836,7 +1839,9 @@
 				}
 			});
 		}
-		if (typeof Class.observe === "function") Class.observe(JSON.parse(script.getAttribute("data-fetchit-options")));
+		if (typeof Class.observe === "function") Class.observe(JSON.parse(meta.content));
 	}
-	document.addEventListener("DOMContentLoaded", start);
+	window.addEventListener("DOMContentLoaded", () => document.addEventListener("DOMContentLoaded", start, { once: true }), true);
+	window.addEventListener("load", start);
+	if (document.readyState === "complete") start();
 })();

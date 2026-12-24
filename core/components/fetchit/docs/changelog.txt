@@ -76,14 +76,15 @@ FetchIt 4 replaces both with one package and installs over either of them.
 - hCaptcha as a provider of `fetchit.captcha` (`hcaptcha`), with the same
   messages, log and reset of the widget as the other captchas.
 - Forms start under a Content-Security-Policy without `'unsafe-inline'` in
-  `script-src`: the page has no inline script, `fetchit.js` starts the forms
-  with the options in the `data-fetchit-options` of its tag. A page with a
-  class or a script file of the site keeps the inline script; when it is
-  blocked, `fetchit.js` starts the class if it is a property of `window`.
+  `script-src`: FetchIt adds no inline script, `fetchit.js` starts the forms
+  with the options in `<meta name="fetchit">`. A page with a class or a
+  script file of the site keeps the inline script. When it is blocked,
+  `fetchit.js` starts the class if it is a property of `window`; a script
+  file of the site used instead of `fetchit.js` has to start the forms itself.
 
 ### Changed
 
-- The page starts its forms with one `FetchIt.observe()` instead of a
+- The forms are started with one `FetchIt.observe()` instead of a
   `FetchIt.create()` per form. A class of the site in
   `fetchit.frontend.js.classname` with a `create()` of its own gets one
   `create(config)` call per form key first, as before, then `observe()`; a
