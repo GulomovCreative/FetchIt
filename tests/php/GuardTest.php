@@ -405,6 +405,95 @@ class GuardTest extends TestCase
         $this->assertSame('2001:db8::7', $this->guard()->clientAddress());
     }
 
+    public function testTheRateLimitOfIpv6IsPerNetwork()
+    {
+        $this->modx->options['fetchit.protection.rate_limit'] = 1;
+        $this->modx->options['fetchit.page_cache'] = true;
+        $_SERVER['REMOTE_ADDR'] = '2001:db8:1:2::7';
+        $this->assertNull($this->submit());
+        $this->assertNotNull($this->guard()->exchange(self::ACTION, [FetchItGuard::TOKEN => $this->token()]));
+
+        $_SERVER['REMOTE_ADDR'] = '2001:db8:1:2:ffff::8';
+        $this->assertRefused('rate', 'fetchit_err_rate', $this->submit());
+        $this->assertLogged('address 2001:db8:1:2:ffff::8)');
+        $this->assertNull($this->guard()->exchange(self::ACTION, [FetchItGuard::TOKEN => $this->token()]), 'Exchanges too');
+
+        $_SERVER['REMOTE_ADDR'] = '2001:db8:1:3::7';
+        $this->assertNull($this->submit(), 'Another /64 has its own limit');
+    }
+
+    public function testIpv4WrittenAsIpv6CountsAsIpv4()
+    {
+        $this->modx->options['fetchit.protection.rate_limit'] = 1;
+        $_SERVER['REMOTE_ADDR'] = '::ffff:203.0.113.7';
+        $this->assertNull($this->submit());
+
+        $_SERVER['REMOTE_ADDR'] = '::ffff:203.0.113.8';
+        $this->assertNull($this->submit(), 'Another address has its own limit');
+
+        $_SERVER['REMOTE_ADDR'] = '203.0.113.7';
+        $this->assertRefused('rate', 'fetchit_err_rate', $this->submit());
+    }
+
+    /**
+     * @dataProvider proxyRanges
+     */
+    public function testProxyRanges($address, $range, $trusted)
+    {
+        $_SERVER['REMOTE_ADDR'] = $address;
+        $_SERVER['HTTP_X_FORWARDED_FOR'] = '198.51.100.20';
+        $this->modx->options['fetchit.protection.proxies'] = $range;
+
+        $this->assertSame($trusted ? '198.51.100.20' : $address, $this->guard()->clientAddress());
+        $this->assertSame([], $this->modx->logged);
+    }
+
+    public static function proxyRanges()
+    {
+        return [
+            'mapped address, IPv4 range' => ['::ffff:10.0.0.5', '10.0.0.0/8', true],
+            'mapped address, IPv4 proxy' => ['::ffff:10.0.0.5', '10.0.0.5', true],
+            'mapped address outside' => ['::ffff:192.0.2.1', '10.0.0.0/8', false],
+            'mapped range' => ['10.0.0.5', '::ffff:10.0.0.0/104', true],
+            'outside the mapped range' => ['192.0.2.1', '::ffff:10.0.0.0/104', false],
+            'mapped proxy' => ['10.0.0.5', '::ffff:10.0.0.5', true],
+            'the longest IPv4 mask' => ['10.0.0.5', '10.0.0.5/32', true],
+            'mask 0, every hop is a proxy' => ['192.0.2.1', '0.0.0.0/0', false],
+            'IPv6 range' => ['2001:db8::5', '2001:db8::/33', true],
+            'the longest IPv6 mask' => ['2001:db8::5', '2001:db8::5/128', true],
+        ];
+    }
+
+    /**
+     * @dataProvider brokenRanges
+     */
+    public function testAProxyRangeWithABrokenMaskIsSkippedAndLoggedOnce($range, $address)
+    {
+        $_SERVER['REMOTE_ADDR'] = $address;
+        $_SERVER['HTTP_X_FORWARDED_FOR'] = '198.51.100.20';
+        $this->modx->options['fetchit.protection.proxies'] = $range;
+
+        $this->assertSame($address, $this->guard()->clientAddress());
+        $this->guard()->clientAddress();
+        $this->assertCount(1, $this->modx->logged, 'Once per request');
+        $this->assertLogged('"' . $range . '"');
+
+        $this->modx->options['fetchit.protection.proxies'] = $range . ', ' . $address;
+        $this->assertSame('198.51.100.20', $this->guard()->clientAddress(), 'The other entries still work');
+    }
+
+    public static function brokenRanges()
+    {
+        return [
+            'empty' => ['10.0.0.0/', '192.0.2.1'],
+            'not a number' => ['10.0.0.0/x', '192.0.2.1'],
+            'a number and a letter' => ['192.0.2.0/24x', '192.0.2.1'],
+            'negative' => ['10.0.0.0/-1', '192.0.2.1'],
+            'too long for IPv4' => ['192.0.2.1/33', '192.0.2.1'],
+            'too long for IPv6' => ['2001:db8::1/129', '2001:db8::1'],
+        ];
+    }
+
     // ---------------------------------------------------------- the plugins
 
     public function testAPluginCanRefuseASubmission()

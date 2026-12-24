@@ -9,6 +9,13 @@
 FetchIt 1.x был пакетом для MODX 2, FetchIt 3.x — пакетом для MODX 3.
 FetchIt 4 заменяет оба одним пакетом и ставится поверх любого из них.
 
+## [Unreleased]
+
+### Исправлено
+
+- Лимит отправок и обменов токена не останавливал клиента с IPv6, который может брать новый адрес на каждый запрос. Теперь IPv6 считается по сети /64. Адрес IPv4, записанный как IPv6 (`::ffff:1.2.3.4`), считается как IPv4, в том числе в `fetchit.protection.proxies`.
+- Опечатка в маске диапазона в `fetchit.protection.proxies` (`10.0.0.0/`) делала доверенным прокси любой адрес, и клиент мог подделать свой адрес и обойти лимит. Теперь такой диапазон пропускается, а в лог пишется ошибка.
+
 ## [4.0.0] - 2026-09-25
 
 Один пакет для MODX 2.8 и MODX 3, с защитой от спама, включённой по умолчанию.
@@ -173,6 +180,7 @@ FetchIt 4 заменяет оба одним пакетом и ставится 
 
 - Первый релиз: формы отправляются через Fetch API и обрабатываются FormIt или собственным сниппетом.
 
+[Unreleased]: https://github.com/GulomovCreative/FetchIt/compare/v4.0.0...HEAD
 [4.0.0]: https://github.com/GulomovCreative/FetchIt/compare/v1.1.3...v4.0.0
 [3.1.4]: https://github.com/GulomovCreative/FetchIt/compare/a2f6d4d...v3.1.4
 [3.1.3]: https://github.com/GulomovCreative/FetchIt/compare/7ac236f...a2f6d4d

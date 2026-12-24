@@ -83,6 +83,13 @@ FetchIt 4 replaces both with one package and installs over either of them.
   pages of Localizator3, the script was not added and PHP warned about an
   "Indirect modification of overloaded property". The output of the page is
   now read and written back instead of changed through a reference.
+- The limit of submissions and of token exchanges did not stop a client with
+  IPv6, which can take a new address for every request. IPv6 is now counted by
+  the /64 network. An IPv4 address written as IPv6 (`::ffff:1.2.3.4`) counts
+  as IPv4, in `fetchit.protection.proxies` too.
+- A typo in the mask of a range in `fetchit.protection.proxies` (`10.0.0.0/`)
+  made every address a trusted proxy, so any client could forge its address
+  and get around the limit. Such a range is now skipped and logged.
 
 ## [4.0.0] - 2026-09-25
 
