@@ -79,20 +79,20 @@ The chunk `myForm.tpl`, a plain form with the attributes of FetchIt:
 <form action="[[~[[*id]]]]" method="post">
   <label>Name
     <input type="text" name="name" value="[[+fi.name]]">
-    <span data-error="name">[[+fi.error.name]]</span>
   </label>
+  <span data-error="name">[[+fi.error.name]]</span>
   <label>Email
     <input type="email" name="email" value="[[+fi.email]]">
-    <span data-error="email">[[+fi.error.email]]</span>
   </label>
+  <span data-error="email">[[+fi.error.email]]</span>
   <button type="submit">Send</button>
 
-  <div data-success style="display: [[+fi.success:is=`1`:then=``:else=`none`]]">[[+fi.successMessage]]</div>
-  <div data-validation-error style="display: [[+fi.validation_error:is=`1`:then=``:else=`none`]]">[[+fi.validation_error_message]]</div>
+  <div role="status" data-success style="display: [[+fi.success:is=`1`:then=``:else=`none`]]">[[+fi.successMessage]]</div>
+  <div role="alert" data-validation-error style="display: [[+fi.validation_error:is=`1`:then=``:else=`none`]]">[[+fi.validation_error_message]]</div>
 </form>
 ```
 
-- `data-error="name"` gets the error of the field `name`, and the field itself gets `aria-invalid` and the class from `fetchit.frontend.input.invalid.class`.
+- `data-error="name"` gets the error of the field `name`, and the field itself gets `aria-invalid`, `aria-describedby` with the id of the error, and the class from `fetchit.frontend.input.invalid.class`. Keep the element outside `<label>`, or a screen reader reads the error twice.
 - `data-custom="name"` (optional) gets the class from `fetchit.frontend.custom.invalid.class`: the wrapper of the field, for example.
 - `data-success` and `data-validation-error` show the message of the form.
 - The `[[+fi.…]]` placeholders are for submissions without JavaScript. If those do not matter, leave them out.
@@ -111,6 +111,7 @@ The [documentation](https://docs.modx.pro/components/fetchit/) (in Russian) has 
 | `clearFieldsOnSuccess` | `1` | Clear the fields after a successful submission |
 | `formState` | `1` | Put the state of the submission into `data-fetchit-state` of the form |
 | `ariaBusy` | `1` | Put `aria-busy="true"` on the form while it is sent |
+| `focusError` | `1` | Move the focus to the first invalid field after a submission with errors, see [Accessibility of errors](#accessibility-of-errors) |
 | `redirectTo` | | Where to go after a successful submission: a resource id or an address. For FormIt it is the property of its `redirect` hook, see [Redirect after a submission](#redirect-after-a-submission) |
 | `redirectParams` | | The parameters of the `redirectTo` address, a JSON object |
 | `timeout` | `0` | How many seconds to wait for the answer to one attempt; `0` means no limit |
@@ -354,6 +355,14 @@ When `loaded` reaches `total`, the form is sent, but the answer is still to come
 The style relies on `data-fetchit-state`: with `&formState=0` the bar stays hidden.
 
 `fetch()` does not report the upload, so forms with a file, chosen by the visitor or added in `fetchit:before`, are sent through `XMLHttpRequest`, with the same headers, timeout, retries and handling of the answer. Forms without files are sent through `fetch()` and get no `fetchit:progress`. Code of the site that wraps `window.fetch` does not see forms with files. `&timeout` covers the upload too: give large files enough time.
+
+### Accessibility of errors
+
+When the server returns errors of fields, the script tells users of screen readers about them:
+
+- The focus goes to the first field with an error. It stays where it is when the visitor has moved it out of the form meanwhile (or your notification took it), and when a `fetchit:error` listener cancels the event. `&focusError=0` turns this off for a form, for a site that manages the focus itself.
+- The field gets the id of its `data-error` element in `aria-describedby`; an element without an id gets one. The other ids in the attribute stay. The link is removed together with the error.
+- `data-validation-error` gets `role="alert"` and `data-success` gets `role="status"`, unless the element has a role of its own.
 
 ## TypeScript
 

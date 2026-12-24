@@ -67,6 +67,13 @@ FetchIt 4 replaces both with one package and installs over either of them.
   submissions let through and those refused, by reason, for each day. The
   counters are in the protection store, with no addresses and nothing of the
   forms. Add the widget to a dashboard in the manager.
+- Errors that screen readers tell: after a submission with errors the focus
+  goes to the first invalid field (`&focusError=0` turns it off), a field is
+  linked to its `[data-error]` through `aria-describedby` while it has an
+  error, and `[data-validation-error]` and `[data-success]` without a role of
+  their own get `role="alert"` and `role="status"`. In `tpl.FetchIt.example`
+  the errors are now outside `<label>`, and the success message has
+  `role="status"`.
 
 ### Changed
 
