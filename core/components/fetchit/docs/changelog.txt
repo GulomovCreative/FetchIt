@@ -90,6 +90,12 @@ FetchIt 4 replaces both with one package and installs over either of them.
 - A typo in the mask of a range in `fetchit.protection.proxies` (`10.0.0.0/`)
   made every address a trusted proxy, so any client could forge its address
   and get around the limit. Such a range is now skipped and logged.
+- The name and value of the button that sent the form are in its data, as in
+  a submission without JavaScript, so a form with several buttons tells which
+  one was pressed.
+- The proof of work no longer slows down to minutes in a background tab: it
+  yields to the page through `MessageChannel` instead of timers, which the
+  browser runs there about once a second.
 
 ## [4.0.0] - 2026-09-25
 
