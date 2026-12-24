@@ -239,7 +239,7 @@ The event also fires with the protection off.
 A plugin on the `OnFetchItAfterProcess` event learns how the processing by FormIt or your snippet ended: it can pass the submission to a CRM, write it to a log or send a goal to the analytics, one plugin for all forms. It gets:
 
 - `$action`, `$fields` (without the service fields and files, which are in `$_FILES`), `$properties` and `$FetchIt`, as `OnFetchItBeforeProcess` does;
-- `$response`: an array with `success`, `message` and `data` (with FormIt, the errors by field), and `redirect` when the answer leads to another page. `null` when your snippet returned something other than JSON or an array.
+- `$response`: the answer as an array, normally `success`, `message` and `data` (with FormIt, the errors by field), and `redirect` when the answer leads to another page. `null` when your snippet returned neither an array nor a JSON object.
 
 ```php
 // A plugin on OnFetchItAfterProcess
@@ -248,9 +248,9 @@ if (!empty($response['success'])) {
 }
 ```
 
-- The event fires for forms sent by the script and without JavaScript, also after a redirect and with the protection off. One processed submission gives one event: there is none for a submission refused by the protection or by a plugin, for a retry that gets the kept answer, and when the processing ended without an answer (a PHP error or `exit`).
-- With the protection off, a form sent without JavaScript is processed by every FetchIt call on the page, and each gives an event.
-- The plugin does not change the answer: its output is ignored and its exceptions are logged. The visitor waits for it to finish, so keep it quick, and do not call `exit` or `$modx->sendRedirect()` in it.
+- The event fires for forms sent by the script and without JavaScript, also after a redirect and with the protection off. One processed submission gives one event: there is none for a submission refused by the protection or by a plugin, for a retry that gets the kept answer, when the form or the snippet is not found, and when the processing ended without an answer (a PHP error or `exit`, also `die(json_encode(…))`: use `return` in your snippet).
+- With the protection off, a form sent without JavaScript is processed by every FetchIt call on the page with different parameters, and each gives an event. Give FormIt calls a `&submitVar`: a form FormIt passes over because of it gives none.
+- The plugin does not change the answer: its output is ignored and its exceptions are logged. The visitor waits for it to finish, so keep it quick, and do not call `exit` or `$modx->sendRedirect()` in it. Without JavaScript the page renders after the plugin, so leave the `fi.` placeholders alone.
 
 ## Notifications
 

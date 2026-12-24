@@ -447,6 +447,24 @@ class FetchItTest extends TestCase
         $this->assertSame(['email' => 'Required'], $response['data']);
     }
 
+    public function testFormItErrorsOfFieldsThatWereNotSentFailTheForm()
+    {
+        // As an unticked required checkbox.
+        $snippet = $this->formit();
+        $snippet->onProcess = function () {
+            $this->modx->setPlaceholder('fi.error.agree', 'Required');
+        };
+        // Of another form of the page with the same prefix.
+        $this->modx->placeholders['fi.error.phone'] = 'Wrong phone';
+        $fetchit = $this->fetchit();
+        $fetchit->storeActionProperties('abc', ['snippet' => 'FormIt']);
+
+        $response = $this->decode($fetchit->process('abc', ['name' => 'Ann']));
+
+        $this->assertFalse($response['success']);
+        $this->assertSame(['agree' => 'Required'], $response['data']);
+    }
+
     public function testBlankFormItErrorsAreIgnored()
     {
         // #14: FormIt leaves whitespace in error placeholders of valid fields.
@@ -1811,12 +1829,115 @@ class FetchItTest extends TestCase
         $this->send($fetchit);
         $this->assertSame([], $this->afterEvents(), 'No such form');
 
+        $fetchit->storeActionProperties('abc', ['snippet' => 'Missing']);
+        $this->send($fetchit);
+        $this->assertSame([], $this->afterEvents(), 'No such snippet');
+
         $fetchit->storeActionProperties('abc', ['snippet' => 'Handler']);
         $this->modx->plugins['OnFetchItBeforeProcess'][] = function () {
             $this->modx->event->output('Blocked');
         };
         $this->send($fetchit);
+        $this->postPage($fetchit);
         $this->assertSame([], $this->afterEvents(), 'Refused');
+    }
+
+    public function testPluginsAreNotToldOfAFormFormItPassedOver()
+    {
+        $this->formit();
+        $fetchit = $this->fetchit();
+        $fetchit->storeActionProperties('abc', ['snippet' => 'FormIt', 'submitVar' => 'send']);
+
+        $this->send($fetchit);
+        $this->assertSame([], $this->afterEvents());
+
+        $this->send($fetchit, '', ['email' => 'a@b.c', 'send_next' => '1']);
+        $this->assertCount(1, $this->afterEvents());
+    }
+
+    public function testPluginsDoNotGetTheFilesInTheFields()
+    {
+        $_FILES = ['cv' => ['name' => 'cv.pdf', 'tmp_name' => '/tmp/x']];
+        $snippet = $this->counted();
+        $fetchit = $this->fetchit();
+        $fetchit->storeActionProperties('abc', ['snippet' => 'Handler']);
+
+        try {
+            $this->send($fetchit);
+        } finally {
+            $_FILES = [];
+        }
+
+        $this->assertArrayHasKey('cv', $snippet->received['fields']);
+        $this->assertSame(['email' => 'a@b.c'], $this->afterEvents()[0]['fields']);
+    }
+
+    public function testTheAnswerIsKeptBeforeThePluginsRun()
+    {
+        $this->counted();
+        $fetchit = $this->fetchit();
+        $fetchit->storeActionProperties('abc', ['snippet' => 'Handler']);
+        $status = null;
+        $this->modx->plugins['OnFetchItAfterProcess'][] = function () use (&$status) {
+            $status = $this->send($this->fetchit(), self::UUID)['status'];
+        };
+
+        $this->send($fetchit, self::UUID);
+
+        $this->assertSame(200, $status);
+    }
+
+    public function testACaughtRedirectIsAnsweredBeforeThePluginsRun()
+    {
+        $fetchit = $this->catching();
+        $this->redirecting($fetchit);
+        $seen = [];
+        $this->modx->plugins['OnFetchItAfterProcess'][] = function () use ($fetchit, &$seen) {
+            $seen = [count($fetchit->responses), $this->send($this->fetchit(), self::UUID)['status']];
+        };
+
+        $this->sendAndExit($fetchit, self::UUID);
+
+        $this->assertSame([1, 200], $seen);
+    }
+
+    public function testAnObjectFromTheSnippetDoesNotBreakThePage()
+    {
+        $this->addSnippet('Handler', function () {
+            return new stdClass();
+        });
+
+        $this->postPage($this->catching());
+
+        $this->assertCount(1, $this->afterEvents());
+        $this->assertNull($this->afterEvents()[0]['response']);
+    }
+
+    public function testPluginsAreNotToldOfAPageWhoseProcessingFailed()
+    {
+        $fetchit = $this->catching();
+        $this->addSnippet('Handler', function () {
+            throw new RuntimeException('Broken');
+        });
+        try {
+            $this->postPage($fetchit);
+            $this->fail('The error was lost');
+        } catch (RuntimeException $e) {
+            $this->assertSame('Broken', $e->getMessage());
+        }
+        // An error handler of the site redirects.
+        $fetchit->sentHeaders[] = 'Location: https://example.com/error/';
+
+        $fetchit->finishRedirect();
+
+        $this->assertSame([], $this->afterEvents());
+    }
+
+    public function testARedirectOfTheSecondFormIsNotLost()
+    {
+        $command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/two-redirects.php');
+
+        $this->assertSame('First Second', trim((string)shell_exec($command)));
     }
 
     /**
@@ -1848,15 +1969,20 @@ class FetchItTest extends TestCase
         $fetchit->storeActionProperties('abc', ['snippet' => 'Handler']);
         $this->modx->plugins['OnFetchItAfterProcess'][] = function () {
             $this->modx->event->output('Changed');
-            throw new RuntimeException('CRM down');
+            echo 'debug';
+            throw new Error('CRM down');
         };
+        $level = ob_get_level();
 
         $answer = $this->send($fetchit, self::UUID);
+
+        $this->assertSame($level, ob_get_level(), 'The output of the plugin would come before the answer');
 
         $this->assertSame('Run 1', $this->decode($answer['body'])['message']);
         $this->assertSame($answer, $this->send($fetchit, self::UUID));
         $this->assertCount(1, $this->modx->logged);
-        $this->assertStringContainsString('CRM down', $this->modx->logged[0][1]);
+        $this->assertStringContainsString('"Test"', $this->modx->logged[0][1]);
+        $this->assertStringContainsString('CRM down (' . __FILE__, $this->modx->logged[0][1]);
     }
 
     public function testPluginsAreToldOfACaughtRedirect()
@@ -2020,6 +2146,8 @@ class FetchItTest extends TestCase
         $this->assertSame([], $fetchit->responses);
         $this->assertCount(1, $this->modx->logged);
         $this->assertStringContainsString('form abc ended without an answer', $this->modx->logged[0][1]);
+        $this->assertSame(409, $this->send($this->fetchit(), self::UUID)['status']);
+        $this->assertSame([], $this->afterEvents());
     }
 
     public function testAProcessingThatEndsWithoutAnAnswerIsNotLoggedWhenNothingIsKept()
@@ -2091,6 +2219,7 @@ class FetchItTest extends TestCase
         } catch (RuntimeException $e) {
             $this->assertSame('Mail server down', $e->getMessage());
         }
+        $this->assertSame([], $this->afterEvents());
         $retry = $this->send($this->fetchit(), self::UUID);
 
         $this->assertCount(1, $this->modx->logged);
