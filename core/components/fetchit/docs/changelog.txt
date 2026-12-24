@@ -75,6 +75,11 @@ FetchIt 4 replaces both with one package and installs over either of them.
   the errors are now outside `<label>`.
 - hCaptcha as a provider of `fetchit.captcha` (`hcaptcha`), with the same
   messages, log and reset of the widget as the other captchas.
+- Forms start under a Content-Security-Policy without `'unsafe-inline'` in
+  `script-src`: the page has no inline script, `fetchit.js` starts the forms
+  with the options in the `data-fetchit-options` of its tag. A page with a
+  class or a script file of the site keeps the inline script; when it is
+  blocked, `fetchit.js` starts the class if it is a property of `window`.
 
 ### Changed
 
