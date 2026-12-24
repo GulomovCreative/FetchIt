@@ -4,11 +4,19 @@ import { solve } from './pow'
 import { stripTags } from './text'
 
 /**
- * Dispatch an event of FetchIt on document, its detail checked against the
- * public types (FetchItEventMap). False when a listener cancelled it.
+ * Dispatch an event of FetchIt on its form, its detail checked against the
+ * public types (FetchItEventMap). It bubbles to document, out of a shadow
+ * root too. False when a listener cancelled it.
  */
 function dispatch<K extends keyof FetchItEventMap> (type: K, detail: FetchItEventMap[K]['detail'], cancelable = true): boolean {
-  return document.dispatchEvent(new CustomEvent(type, { cancelable, detail }));
+  const { form } = detail;
+  const event = new CustomEvent(type, { bubbles: true, composed: true, cancelable, detail });
+  // Before the listeners run, as they may take the form off the page.
+  const reachesDocument = form.getRootNode({ composed: true }) === document;
+  const proceed = form.dispatchEvent(event);
+  // The event of a form already off the page does not bubble to document. The
+  // same event goes there, so it stays cancelled if a listener cancelled it.
+  return reachesDocument ? proceed : document.dispatchEvent(event);
 }
 
 /**
