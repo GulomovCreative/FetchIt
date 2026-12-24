@@ -14,6 +14,9 @@ require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 class modX
 {
+    const SESSION_STATE_UNINITIALIZED = -1;
+    const SESSION_STATE_INITIALIZED = 1;
+
     const LOG_LEVEL_FATAL = 0;
     const LOG_LEVEL_ERROR = 1;
     const LOG_LEVEL_WARN = 2;
@@ -81,6 +84,7 @@ class modX
     {
         $this->lexicon = new FakeLexicon();
         $this->cacheManager = new FakeCacheManager();
+        $this->context = new FakeContext('web');
     }
 
     /**
@@ -299,6 +303,55 @@ class modX
     /** @var FakeSetting[] System settings getObject() finds, by key */
     public $settings = [];
 
+    /** @var FakeResource[] Resources getObject() finds, by id */
+    public $resources = [];
+
+    /** @var FakeContext The current context */
+    public $context;
+
+    /** @var string[] Contexts the visitor may not load */
+    public $closedContexts = [];
+
+    /** @var array[] context => the permissions the visitor has there */
+    public $permissions = [];
+
+    /** @var int */
+    public $sessionState = self::SESSION_STATE_INITIALIZED;
+
+    /**
+     * As modX::switchContext(): false, and the old context stays, when the
+     * visitor may not load the new one.
+     */
+    public function switchContext($key)
+    {
+        if ($key === $this->context->key || in_array($key, $this->closedContexts, true)) {
+            return false;
+        }
+        $this->context = new FakeContext($key);
+
+        return true;
+    }
+
+    public function getSessionState()
+    {
+        return $this->sessionState;
+    }
+
+    /**
+     * As modAccessibleObject::checkPolicy(): everything is allowed without
+     * a session.
+     */
+    public function hasPermission($permission)
+    {
+        return $this->sessionState !== self::SESSION_STATE_INITIALIZED
+            || in_array($permission, isset($this->permissions[$this->context->key]) ? $this->permissions[$this->context->key] : [], true);
+    }
+
+    public function getChunk($name, array $properties = [])
+    {
+        return '<form></form>';
+    }
+
     public function getObject($class, $criteria)
     {
         if ($class === 'modSnippet' && isset($this->snippets[$criteria['name']])) {
@@ -306,6 +359,9 @@ class modX
         }
         if ($class === 'modSystemSetting' && isset($this->settings[$criteria['key']])) {
             return $this->settings[$criteria['key']];
+        }
+        if ($class === 'modResource' && isset($this->resources[$criteria])) {
+            return $this->resources[$criteria];
         }
 
         return null;
@@ -465,6 +521,22 @@ class FakeCacheManager
     }
 }
 
+class FakeContext
+{
+    /** @var string */
+    public $key;
+
+    public function __construct($key)
+    {
+        $this->key = $key;
+    }
+
+    public function get($field)
+    {
+        return $field === 'key' ? $this->key : null;
+    }
+}
+
 class FakeResource
 {
     /** @var int */
@@ -473,14 +545,30 @@ class FakeResource
     /** @var string */
     public $_output = '';
 
-    public function __construct($id)
+    /** @var array */
+    public $fields;
+
+    /** @var string[] The policies the visitor has */
+    public $policies = ['load', 'view'];
+
+    public function __construct($id, array $fields = [])
     {
         $this->id = $id;
+        $this->fields = $fields + ['published' => 1, 'deleted' => 0, 'context_key' => 'web'];
     }
 
     public function get($field)
     {
-        return $field === 'id' ? $this->id : null;
+        if ($field === 'id') {
+            return $this->id;
+        }
+
+        return isset($this->fields[$field]) ? $this->fields[$field] : null;
+    }
+
+    public function checkPolicy($policy)
+    {
+        return in_array($policy, $this->policies, true);
     }
 }
 

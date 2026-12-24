@@ -28,6 +28,7 @@ fixtures="${2:?fixtures JSON is required}"
 
 modx="$(jq -r '.modx' <<< "$fixtures")"
 custom="$(jq -r '.custom' <<< "$fixtures")"
+unpublished="$(jq -r '.unpublished' <<< "$fixtures")"
 api="$(jq -r '.api' <<< "$fixtures")"
 probe="$(jq -r '.probe' <<< "$fixtures")"
 formit="$(jq -r '.formit // empty' <<< "$fixtures")"
@@ -78,6 +79,22 @@ check "an unknown action is refused" json '.success == false' "$response"
 
 response="$(curl -fsS -H "Accept: application/json" -F email=a "$base/assets/components/fetchit/action.php" || true)"
 check "a request without the action header is refused" json '.success == false' "$response"
+
+response="$(submit ../../etc/passwd -F email=ann@example.com -F "pageId=$custom")"
+check "a malformed action is refused" json '.success == false and (.message | test("not found"))' "$response"
+
+# Over the default post_max_size (8M): PHP drops the whole body.
+head -c 9437184 /dev/zero > "$jar.upload"
+response="$(curl -sS -o - -w '\n%{http_code}' -H "X-FetchIt-Action: $action" -F "attachment=@$jar.upload" "$base/assets/components/fetchit/action.php" || true)"
+check "a body over post_max_size gets a 413" test "$(tail -n1 <<< "$response")" = 413
+check "... and an answer that says so" json '.success == false and (.message | test("too large"))' "$(sed '$d' <<< "$response")"
+
+echo "# The page of the form (unpublished: id $unpublished)"
+action="$(open_page "$custom")"
+response="$(submit "$action" -F email=ann@example.com -F "pageId=$custom")"
+check "the form is processed on its page" json ".data.page == $custom" "$response"
+response="$(submit "$action" -F email=ann@example.com -F "pageId=$unpublished")"
+check "a page the visitor may not open is not used" json '.success == true and .data.page == 0' "$response"
 
 echo "# A form loaded into another page (fragment $fragment, host $host)"
 action="$(open_page "$fragment")"

@@ -1338,6 +1338,148 @@ class FetchItTest extends TestCase
         $this->assertSame(['success' => true, 'message' => 'fetchit_success_submit', 'data' => [], 'redirect' => '/thanks/'], $this->decode($body));
     }
 
+    // ------------------------------------------------------ the request input
+
+    const KEY = '0123456789abcdef0123456789abcdef';
+
+    private function refuse(array $server, array $post = [], array $files = [])
+    {
+        $refused = $this->fetchit()->refuseRequest($server, $post, $files);
+
+        return $refused === null ? null : [$refused['status'], $this->decode($refused['body'])['message']];
+    }
+
+    public function testASubmissionWithAKeyOfAFormGoesOn()
+    {
+        $this->assertNull($this->refuse(['HTTP_X_FETCHIT_ACTION' => self::KEY, 'CONTENT_LENGTH' => '10'], ['a' => '1']));
+    }
+
+    public function testASubmissionWithoutAKeyIsRefused()
+    {
+        $this->assertSame([200, 'fetchit_err_action_ns'], $this->refuse(['CONTENT_LENGTH' => '10'], ['a' => '1']));
+    }
+
+    /**
+     * @dataProvider malformedKeys
+     */
+    public function testAMalformedKeyIsRefused($key)
+    {
+        $this->assertSame([200, 'fetchit_err_action_nf'], $this->refuse(['HTTP_X_FETCHIT_ACTION' => $key], ['a' => '1']));
+        $this->assertSame([200, 'fetchit_err_action_nf'], $this->refuse(['HTTP_X_FETCHIT_ACTION' => $key, 'CONTENT_LENGTH' => '10']));
+    }
+
+    public function malformedKeys()
+    {
+        return [['abc'], ['0'], ['../../config'], [strtoupper(self::KEY)], [self::KEY . '0']];
+    }
+
+    public function testABodyOverPostMaxSizeSaysSo()
+    {
+        // PHP leaves $_POST and $_FILES empty then.
+        $this->assertSame(
+            [413, 'fetchit_err_too_large'],
+            $this->refuse(['HTTP_X_FETCHIT_ACTION' => self::KEY, 'CONTENT_LENGTH' => '10485760'])
+        );
+    }
+
+    public function testARequestWithoutFieldsIsLeftToTheRedirect()
+    {
+        $this->assertNull($this->refuse([]));
+        $this->assertNull($this->refuse(['HTTP_X_FETCHIT_ACTION' => self::KEY]));
+        $this->assertNull($this->refuse(['HTTP_X_FETCHIT_ACTION' => self::KEY, 'CONTENT_LENGTH' => '0']));
+        $this->assertNull($this->refuse(['CONTENT_LENGTH' => '10']));
+        // Files arrived, so the body was not too large.
+        $this->assertNull($this->refuse(['HTTP_X_FETCHIT_ACTION' => self::KEY, 'CONTENT_LENGTH' => '10'], [], ['f' => ['name' => 'a']]));
+    }
+
+    private function openPage(array $fields = [], array $policies = ['load', 'view'])
+    {
+        $resource = $this->modx->resources[7] = new FakeResource(7, $fields);
+        $resource->policies = $policies;
+        FetchIt::openPage($this->modx, 7);
+
+        return $this->modx->resource === $resource;
+    }
+
+    public function testThePageOfTheFormBecomesTheResourceInItsContext()
+    {
+        $this->assertTrue($this->openPage(['context_key' => 'shop']));
+        $this->assertSame('shop', $this->modx->context->key);
+    }
+
+    /**
+     * @dataProvider closedPages
+     */
+    public function testAPageTheVisitorMayNotOpenIsNotUsed(array $fields, array $policies = ['load', 'view'])
+    {
+        foreach (['web', 'shop'] as $context) {
+            $this->assertFalse($this->openPage($fields + ['context_key' => $context], $policies));
+            $this->assertNull($this->modx->resource);
+            $this->assertSame('web', $this->modx->context->key);
+        }
+    }
+
+    public function closedPages()
+    {
+        return [
+            'unpublished' => [['published' => 0]],
+            'deleted' => [['deleted' => 1]],
+            'no view policy' => [[], ['load']],
+        ];
+    }
+
+    public function testAMissingPageAndAClosedContextAreNotUsed()
+    {
+        FetchIt::openPage($this->modx, 99);
+        $this->assertNull($this->modx->resource);
+
+        $this->modx->closedContexts = ['shop'];
+        $this->assertFalse($this->openPage(['context_key' => 'shop']));
+        $this->assertSame('web', $this->modx->context->key);
+    }
+
+    public function testAManagerSendsAFormOfAnUnpublishedPage()
+    {
+        // The permission of the context of the page counts.
+        $this->modx->permissions = ['shop' => ['view_unpublished']];
+
+        $this->assertFalse($this->openPage(['published' => 0]));
+        $this->assertTrue($this->openPage(['published' => 0, 'context_key' => 'shop']));
+    }
+
+    public function testAnUnpublishedPageIsClosedWithoutASession()
+    {
+        // hasPermission() of MODX allows everything then.
+        $this->modx->sessionState = modX::SESSION_STATE_UNINITIALIZED;
+
+        $this->assertFalse($this->openPage(['published' => 0]));
+        $this->assertTrue($this->openPage());
+    }
+
+    public function testTheSnippetRunsItsOwnFormWhateverTheHeader()
+    {
+        $own = $this->addSnippet('Own', function () {
+            return '';
+        });
+        $other = $this->addSnippet('Other', function () {
+            return '';
+        });
+        $this->fetchit()->storeActionProperties(self::KEY, ['snippet' => 'Other']);
+        $_SERVER['HTTP_X_FETCHIT_ACTION'] = self::KEY;
+        $modx = $this->modx;
+        $scriptProperties = ['snippet' => 'Own', 'form' => 'form'];
+
+        try {
+            $html = include MODX_CORE_PATH . 'components/fetchit/elements/snippets/fetchit.php';
+        } finally {
+            unset($_SERVER['HTTP_X_FETCHIT_ACTION']);
+        }
+
+        $this->assertStringContainsString('data-fetchit="' . md5(http_build_query($scriptProperties)) . '"', $html);
+        $this->assertNotNull($own->received);
+        $this->assertNull($other->received);
+    }
+
     // ------------------------------------------------------------- submissions
 
     const UUID = '0f8fad5b-d9cb-469f-a165-70867728950e';

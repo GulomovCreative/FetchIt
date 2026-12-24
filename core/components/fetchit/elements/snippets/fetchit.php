@@ -17,7 +17,7 @@ $FetchIt->storeActionProperties($action, $scriptProperties);
 // placeholders (values, errors, the success message) are set by then:
 // output filters such as [[+fi.success:is=`1`...]] are evaluated when the
 // chunk renders. See FetchIt::processPage().
-$FetchIt->processPage(!empty($_SERVER['HTTP_X_FETCHIT_ACTION']) ? $_SERVER['HTTP_X_FETCHIT_ACTION'] : $action, $scriptProperties);
+$FetchIt->processPage($action, $scriptProperties);
 
 // pdoTools for Fenom and @FILE chunks, on MODX 2 and MODX 3
 if ($pdo = FetchIt::pdoTools($modx)) {

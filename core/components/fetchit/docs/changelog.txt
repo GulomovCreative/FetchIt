@@ -102,6 +102,17 @@ FetchIt 4 replaces both with one package and installs over either of them.
 - A form sent without JavaScript passed no files in `fields` to the processing
   snippet. `fields` now has the files from `$_FILES`, as for a form sent
   through FetchIt.
+- A form with files over `post_max_size` showed that it could not be sent.
+  The visitor now reads that the data is too large (`fetchit_err_too_large`),
+  and `action.php` answers with status 413.
+- `action.php` took any resource as the page of the form (`pageId`). It now
+  takes only a page the visitor may open: published (or the visitor may view
+  unpublished pages), not deleted, allowed by its policies. Otherwise the form
+  is processed in the context `web` with no resource.
+- `action.php` answers a malformed form key with "form not found" before it
+  looks for the form.
+- The `FetchIt` snippet took the key of the `X-FetchIt-Action` header, if any,
+  instead of its own when it rendered the form.
 
 ## [4.0.0] - 2026-09-25
 

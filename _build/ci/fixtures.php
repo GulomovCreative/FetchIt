@@ -2,7 +2,7 @@
 /**
  * Create the pages the integration tests submit, and write their ids as JSON
  * to <output> (or print them):
- * {"modx": 2|3, "custom": <id>, "api": <id>, "probe": <id>, "formit": <id|null>,
+ * {"modx": 2|3, "custom": <id>, "unpublished": <id>, "api": <id>, "probe": <id>, "formit": <id|null>,
  *  "counter": <id>, "redirect": <id>, "redirector": <id>, "noisyredirector": <id>, "retryredirector": <id>,
  *  "formitredirect": <id|null>,
  *  "mixed": <id|null>, "pdotools": <id|null>,
@@ -64,7 +64,7 @@ function fixture_plugin($modx, $name, $event, $code)
     }
 }
 
-function fixture_page($modx, $alias, $content, $template = null, $parent = 0)
+function fixture_page($modx, $alias, $content, $template = null, $parent = 0, $published = 1)
 {
     $class = modx_class('modResource');
     $resource = $modx->getObject($class, ['alias' => $alias]);
@@ -75,7 +75,7 @@ function fixture_page($modx, $alias, $content, $template = null, $parent = 0)
         'pagetitle' => $alias,
         'alias' => $alias,
         'content' => $content,
-        'published' => 1,
+        'published' => $published,
         'template' => $template === null ? (int)$modx->getOption('default_template') : (int)$template,
         'parent' => (int)$parent,
         'context_key' => 'web',
@@ -141,7 +141,9 @@ foreach ([$fields, $_POST, array_diff_key($_REQUEST, $_COOKIE)] as $source) {
 return json_encode([
     'success' => true,
     'message' => 'Thanks, ' . $email,
-    'data' => ['cookies' => $leaked, 'topics' => $topics, 'file' => $file, 'service' => $service],
+    'data' => ['cookies' => $leaked, 'topics' => $topics, 'file' => $file, 'service' => $service,
+        // The page the form is processed on; smoke.sh asks for one the visitor may not open.
+        'page' => $modx->resource ? (int)$modx->resource->get('id') : 0],
 ]);
 PHP
 );
@@ -241,6 +243,7 @@ $pages = [
         'fetchit-custom',
         '[[!FetchIt? &snippet=`FetchItTestHandler` &form=`tpl.FetchIt.test`]]'
     ),
+    'unpublished' => fixture_page($modx, 'fetchit-unpublished', '', null, 0, 0),
     'api' => fixture_page(
         $modx,
         'fetchit-api',
