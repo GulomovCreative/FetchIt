@@ -34,3 +34,6 @@ test-results
 playwright-report
 fixtures.json
 server.log
+
+# Copied from assets/ by _build/ci/site.sh
+/site/js/fetchit.js

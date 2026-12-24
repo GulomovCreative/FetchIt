@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FetchIt: формы на MODX без перезагрузки страницы</title>
+  <meta name="description" content="FetchIt отправляет формы на MODX без перезагрузки страницы. В нём есть защита от спама, уведомления и JavaScript API. Бесплатный, работает с MODX 2.8 и MODX 3. На странице есть живая демонстрация.">
+  <meta name="theme-color" content="#fcfcfd" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0a0b0d" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://gulomovcreative.github.io/FetchIt/ru/">
+  <link rel="alternate" hreflang="en" href="https://gulomovcreative.github.io/FetchIt/">
+  <link rel="alternate" hreflang="ru" href="https://gulomovcreative.github.io/FetchIt/ru/">
+  <link rel="alternate" hreflang="x-default" href="https://gulomovcreative.github.io/FetchIt/">
+  <!-- Open Graph takes only absolute addresses. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="FetchIt">
+  <meta property="og:title" content="FetchIt: формы на MODX без перезагрузки страницы">
+  <meta property="og:description" content="В нём есть защита от спама, уведомления и JavaScript API. Бесплатный, работает с MODX 2.8 и MODX 3.">
+  <meta property="og:url" content="https://gulomovcreative.github.io/FetchIt/ru/">
+  <meta property="og:image" content="https://gulomovcreative.github.io/FetchIt/images/social-ru.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="FetchIt: формы на MODX без перезагрузки и с защитой от спама.">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../images/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../images/icon-256.png">
+  <link rel="preload" href="../fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/fetchit.js" defer></script>
+  <script src="../js/demo.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Перейти к содержанию</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="./" aria-label="FetchIt">
+      <svg viewBox="31 30.5 259 73" width="113" height="32" aria-hidden="true">
+        <path class="logo-plate" d="M99.9 103.4H35c-2.2 0-4-1.8-4-4V34.5c0-2.2 1.8-4 4-4h64.9c2.2 0 4 1.8 4 4v64.9c0 2.2-1.8 4-4 4z"/>
+        <path class="logo-field" d="M95.9 53.3H39c-1.1 0-2-.9-2-2V41c0-1.1.9-2 2-2h56.9c1.1 0 2 .9 2 2v10.3c0 1.1-.9 2-2 2zm0 20.9H39c-1.1 0-2-.9-2-2V61.9c0-1.1.9-2 2-2h56.9c1.1 0 2 .9 2 2v10.3c0 1.1-.9 2-2 2z"/>
+        <path class="logo-button" d="M65.4 95.1H39c-1.1 0-2-.9-2-2V82.8c0-1.1.9-2 2-2h26.4c1.1 0 2 .9 2 2v10.3c0 1.1-.9 2-2 2z"/>
+        <path fill="currentColor" d="M120.5 49.7h19.9v3.5h-15.8v10.9H138v3.5h-13.3v14.5h-4.2V49.7zM142 70c0-7.8 5.8-12.6 12.3-12.6 6.9 0 11 4.5 11 11.3 0 .9-.1 1.8-.2 2.5h-20.3V68h17.9l-1 1.1c0-5.7-2.8-8.5-7.2-8.5s-8.3 3.4-8.3 9.3c0 6.2 4.1 9.4 9.4 9.4 2.9 0 5.1-.9 7.3-2.3l1.5 2.7c-2.4 1.6-5.4 2.9-9.3 2.9-7.4.1-13.1-4.6-13.1-12.6zm31.5 2.7V61.3h-6.8v-3.1l7-.2.5-7.7h3.4V58h11.8v3.3h-11.8v11.4c0 4.3 1.4 6.5 6.1 6.5 2.2 0 4-.4 5.7-1.1l.9 3c-2.2.8-4.5 1.4-7.5 1.4-7 .2-9.3-3.8-9.3-9.8zm18.5-2.6c0-8.1 6.1-12.7 13.4-12.7 3.9 0 6.8 1.6 8.8 3.5l-2 2.6c-2-1.7-4.1-2.7-6.6-2.7-5.5 0-9.3 3.7-9.3 9.2s3.8 9.1 9.2 9.1c3 0 5.4-1.3 7.4-3l1.8 2.7c-2.7 2.4-6 3.8-9.5 3.8-7.6.1-13.2-4.5-13.2-12.5zm25.4-23.2h4.1v9.6l-.2 5.7h.1c2.4-2.7 5.2-4.7 8.9-4.7 5.7 0 8.3 3.4 8.3 9.7v14.9h-4.1V67.7c0-4.5-1.6-6.7-5.5-6.7-2.9 0-4.8 1.4-7.6 4.3v16.8h-4.1V46.9h.1zM243 80.7h8.5V50.8H243v-1.3h18.6v1.4h-8.5v29.9h8.5v1.4H243v-1.5zm30.7-7.3V59.9h-7.3v-1.2l7.3-.2.2-7.9h1.3v7.9h13v1.4h-13v13.7c0 4.7 1.3 7.7 6.8 7.7 2.6 0 4.5-.5 6.5-1.3l.5 1.2c-2.2.9-4.3 1.5-7.1 1.5-6.3 0-8.2-3.8-8.2-9.3z"/>
+      </svg>
+    </a>
+    <nav aria-label="Сайт">
+      <a class="top-wide" href="#features">Возможности</a>
+      <a class="top-wide" href="#api">JS API</a>
+      <a class="top-wide" href="https://docs.modx.pro/components/fetchit/">Документация</a>
+      <a class="top-wide" href="https://github.com/GulomovCreative/FetchIt">GitHub</a>
+      <a href="../" hreflang="en" lang="en">English</a>
+      <a class="button button-small" href="#install">Установить</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="wrap hero" aria-labelledby="title">
+    <div class="pitch">
+      <h1 id="title">Формы на&nbsp;MODX без перезагрузки и&nbsp;с&nbsp;защитой от&nbsp;спама</h1>
+      <p class="lead">Вёрстка и FormIt остаются прежними, а за отправку отвечает FetchIt.</p>
+      <p class="actions">
+        <a class="button" href="#install">Установить</a>
+        <a class="button button-plain" href="https://docs.modx.pro/components/fetchit/">Документация</a>
+      </p>
+      <p class="small">Бесплатно для MODX 2.8 и MODX 3</p>
+    </div>
+    <div class="signal" aria-hidden="true"><i></i></div>
+  </section>
+
+  <section class="wrap" id="features" aria-labelledby="features-title">
+    <div class="head">
+      <h2 id="features-title">Что умеет FetchIt</h2>
+      <p>Проверки от спама и&nbsp;proof-of-work можно попробовать прямо здесь, а&nbsp;для JavaScript API посмотреть примеры кода. Сервер имитирует сама страница.</p>
+      <noscript><p>Для демонстраций нужен JavaScript. На вашем сайте формы с FormIt работают и без него.</p></noscript>
+    </div>
+
+    <div class="bento">
+      <article class="card cell cell-wide" aria-labelledby="guard-title">
+        <h3 id="guard-title">Защита от спама включена сразу</h3>
+        <p>Перед обработкой форма проходит четыре проверки. Настраивать&nbsp;ничего не&nbsp;нужно.</p>
+        <div class="cell-demo">
+          <div class="senders" id="senders" role="group" aria-label="Кто отправляет форму">
+            <button type="button" data-sender="person" aria-pressed="true">Человек</button>
+            <button type="button" data-sender="blind" aria-pressed="false">Без токена</button>
+            <button type="button" data-sender="flood" aria-pressed="false">Флуд</button>
+            <button type="button" data-sender="greedy" aria-pressed="false">Ловушка</button>
+            <button type="button" data-sender="hasty" aria-pressed="false">Спешка</button>
+          </div>
+          <div class="checks" id="checks" style="--stop: 4">
+            <ol>
+              <li style="--i: 0" data-result="pass"><i aria-hidden="true"></i><b>Токен</b><span>одноразовый</span></li>
+              <li style="--i: 1" data-result="pass"><i aria-hidden="true"></i><b>Лимит</b><span>10 за 10 мин</span></li>
+              <li style="--i: 2" data-result="pass"><i aria-hidden="true"></i><b>Ловушка</b><span>скрытое поле</span></li>
+              <li style="--i: 3" data-result="pass"><i aria-hidden="true"></i><b>Таймер</b><span>от 3 секунд</span></li>
+              <li style="--i: 4" data-result="pass"><i aria-hidden="true"></i><b>Форма</b><span>обработка</span></li>
+            </ol>
+            <div class="outcome" id="outcome" role="status" data-result="pass">
+              <p class="pending" aria-hidden="true"><b>Проверяем…</b> Отправка проходит проверки по очереди.</p>
+              <p data-for="person" data-shown><b>Форма принята</b> Все четыре проверки пройдены, форма уходит в обработку.</p>
+              <p data-for="blind"><b>Остановлен токеном</b> У бота нет одноразового токена, его выдаёт страница с формой.</p>
+              <p data-for="flood"><b>Остановлен лимитом</b> Это одиннадцатая отправка за десять минут, а разрешено десять.</p>
+              <p data-for="greedy"><b>Остановлен ловушкой</b> Бот заполнил скрытое поле. Он видит «отправлено», но письма нет.</p>
+              <p data-for="hasty"><b>Остановлен таймером</b> Форма заполнена за секунду, а нужно не меньше трёх.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card cell" aria-labelledby="pow-title">
+        <h3 id="pow-title">Proof-of-work</h3>
+        <p>Пока посетитель печатает, браузер решает задачу, и&nbsp;массовая рассылка обходится ботам дорого.</p>
+        <div class="cell-demo pow" id="pow">
+          <div class="hash">
+            <small>16 бит: хеш начинается с&nbsp;четырёх нулей</small>
+            <p id="pow-hash" aria-hidden="true"><b>0000</b>····························································</p>
+            <div><span>Попыток: <output id="pow-tries" aria-live="off">0</output></span><b id="pow-state" role="status"></b></div>
+          </div>
+          <dl class="cost">
+            <div><dt>Одна форма</dt><dd><i></i><span id="pow-one">…</span></dd></div>
+            <div><dt>1000 отправок бота</dt><dd><i></i><span id="pow-bot">…</span></dd></div>
+          </dl>
+          <div class="pow-foot">
+            <small>Время × 1000, на&nbsp;этом устройстве</small>
+            <button class="button button-plain button-small" type="button" id="pow-again" data-needs-js disabled>Решить ещё раз</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="card cell cell-full" id="api" aria-labelledby="api-title">
+        <div class="cell-head">
+          <h3 id="api-title">JavaScript API</h3>
+          <p>События на&nbsp;каждом шаге отправки, свои уведомления и&nbsp;классы, типы TypeScript в&nbsp;комплекте.</p>
+        </div>
+        <ol class="chain" id="chain">
+          <li style="--i: 0"><code>before</code>до отправки</li>
+          <li style="--i: 1"><code>progress</code>загрузка файла</li>
+          <li style="--i: 2"><code>after</code>пришёл ответ</li>
+          <li style="--i: 3"><code>success</code>или <code>error</code></li>
+          <li style="--i: 4"><code>reset</code>очистка формы</li>
+        </ol>
+        <ul class="tools" id="tools">
+          <li><button type="button" data-tool="cancel" aria-pressed="false" data-needs-js disabled><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.75 5.75 12.5 12.5"/></svg>Отмена отправки</button></li>
+          <li><button type="button" data-tool="messages" aria-pressed="false" data-needs-js disabled><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M8 9h8M8 12.5h5"/></svg>Свои уведомления</button></li>
+          <li><button type="button" data-tool="google-analytics" aria-pressed="false" data-needs-js disabled><img src="../images/tools/google-analytics.svg" alt="" width="24" height="24">Google Analytics</button></li>
+          <li><button type="button" data-tool="yandex-metrica" aria-pressed="true" data-needs-js disabled><img src="../images/tools/yandex-metrica.svg" alt="" width="24" height="24">Яндекс Метрика</button></li>
+          <li><button type="button" data-tool="google-tag-manager" aria-pressed="false" data-needs-js disabled><img src="../images/tools/google-tag-manager.svg" alt="" width="24" height="24">Google Tag Manager</button></li>
+          <li><button type="button" data-tool="matomo" aria-pressed="false" data-needs-js disabled><img src="../images/tools/matomo.svg" alt="" width="24" height="24">Matomo</button></li>
+          <li><button type="button" data-tool="alpine" aria-pressed="false" data-needs-js disabled><img src="../images/tools/alpine.svg" alt="" width="24" height="24">Alpine</button></li>
+          <li><button type="button" data-tool="vue" aria-pressed="false" data-needs-js disabled><img src="../images/tools/vue.svg" alt="" width="24" height="24">Vue</button></li>
+          <li class="more">и многое другое</li>
+        </ul>
+        <div class="examples" id="examples">
+          <pre tabindex="0" role="region" aria-label="Отмена отправки" data-for="cancel"><code><span class="tag">const</span> form = document.querySelector(<span class="str">'#callback'</span>)
+form.addEventListener(<span class="str">'</span><mark>fetchit:before</mark><span class="str">'</span>, event <span class="tag">=&gt;</span> {
+  <span class="tag">if</span> (!confirm(<span class="str">'Отправить форму?'</span>)) {
+    event.preventDefault()
+  }
+})</code></pre>
+          <pre tabindex="0" role="region" aria-label="Свои уведомления" data-for="messages"><code>document.addEventListener(<span class="str">'DOMContentLoaded'</span>, () <span class="tag">=&gt;</span> {
+  <mark>FetchIt.Message</mark> = {
+    success: message <span class="tag">=&gt;</span> alert(message),
+    error: message <span class="tag">=&gt;</span> alert(message),
+  }
+})</code></pre>
+          <pre tabindex="0" role="region" aria-label="Google Analytics" data-for="google-analytics"><code><span class="tag">const</span> form = document.querySelector(<span class="str">'#callback'</span>)
+form.addEventListener(<span class="str">'</span><mark>fetchit:success</mark><span class="str">'</span>, ({ detail }) <span class="tag">=&gt;</span> {
+  gtag(<span class="str">'event'</span>, <span class="str">'form_submit'</span>, {
+    form_id: detail.form.id,
+  })
+})</code></pre>
+          <pre tabindex="0" role="region" aria-label="Яндекс Метрика" data-for="yandex-metrica" data-shown><code><span class="tag">const</span> form = document.querySelector(<span class="str">'#callback'</span>)
+form.addEventListener(<span class="str">'</span><mark>fetchit:success</mark><span class="str">'</span>, ({ detail }) <span class="tag">=&gt;</span> {
+  ym(12345678, <span class="str">'reachGoal'</span>, <span class="str">'form_submit'</span>, {
+    form_id: detail.form.id,
+  })
+})</code></pre>
+          <pre tabindex="0" role="region" aria-label="Google Tag Manager" data-for="google-tag-manager"><code><span class="tag">const</span> form = document.querySelector(<span class="str">'#callback'</span>)
+form.addEventListener(<span class="str">'</span><mark>fetchit:success</mark><span class="str">'</span>, ({ detail }) <span class="tag">=&gt;</span> {
+  dataLayer.push({
+    event: <span class="str">'form_submit'</span>,
+    form_id: detail.form.id,
+  })
+})</code></pre>
+          <pre tabindex="0" role="region" aria-label="Matomo" data-for="matomo"><code><span class="tag">const</span> form = document.querySelector(<span class="str">'#callback'</span>)
+form.addEventListener(<span class="str">'</span><mark>fetchit:success</mark><span class="str">'</span>, ({ detail }) <span class="tag">=&gt;</span> {
+  _paq.push([
+    <span class="str">'trackEvent'</span>, <span class="str">'Forms'</span>, <span class="str">'Submit'</span>, detail.form.id,
+  ])
+})</code></pre>
+          <pre tabindex="0" role="region" aria-label="Alpine" data-for="alpine"><code><span class="dim">&lt;</span><span class="tag">div</span> <span class="attr">x-data</span>=<span class="str">"{ sent: false }"</span><span class="dim">&gt;</span>
+  <span class="dim">&lt;</span><span class="tag">form</span> <span class="attr">@</span><mark>fetchit:success</mark>=<span class="str">"sent = true"</span><span class="dim">&gt;</span>
+    <span class="dim">&lt;</span><span class="tag">input</span> <span class="attr">type</span>=<span class="str">"email"</span> <span class="attr">name</span>=<span class="str">"email"</span><span class="dim">&gt;</span>
+  <span class="dim">&lt;/</span><span class="tag">form</span><span class="dim">&gt;</span>
+  <span class="dim">&lt;</span><span class="tag">p</span> <span class="attr">x-show</span>=<span class="str">"sent"</span><span class="dim">&gt;</span>Спасибо!<span class="dim">&lt;/</span><span class="tag">p</span><span class="dim">&gt;</span>
+<span class="dim">&lt;/</span><span class="tag">div</span><span class="dim">&gt;</span></code></pre>
+          <pre tabindex="0" role="region" aria-label="Vue" data-for="vue"><code><span class="dim">&lt;</span><span class="tag">div</span> <span class="attr">id</span>=<span class="str">"app"</span><span class="dim">&gt;</span>
+  <span class="dim">&lt;</span><span class="tag">form</span> <span class="attr">@</span><mark>fetchit:success</mark>=<span class="str">"sent = true"</span><span class="dim">&gt;</span>…<span class="dim">&lt;/</span><span class="tag">form</span><span class="dim">&gt;</span>
+  <span class="dim">&lt;</span><span class="tag">p</span> <span class="attr">v-if</span>=<span class="str">"sent"</span><span class="dim">&gt;</span>Спасибо!<span class="dim">&lt;/</span><span class="tag">p</span><span class="dim">&gt;</span>
+<span class="dim">&lt;/</span><span class="tag">div</span><span class="dim">&gt;</span>
+<span class="dim">&lt;</span><span class="tag">script</span><span class="dim">&gt;</span>
+Vue.createApp({ data: () <span class="tag">=&gt;</span> ({ sent: false }) }).mount(<span class="str">'#app'</span>)
+<span class="dim">&lt;/</span><span class="tag">script</span><span class="dim">&gt;</span></code></pre>
+        </div>
+      </article>
+
+      <article class="card cell cell-half" aria-labelledby="notices-title">
+        <h3 id="notices-title">Уведомления из коробки</h3>
+        <p>Включаются одной настройкой, скринридеры их озвучивают, а&nbsp;цвета задаются CSS-переменными.</p>
+        <div class="toasts" aria-hidden="true">
+          <div class="toast toast-error"><span>Проверьте поля формы</span><i>×</i></div>
+          <div class="toast"><span>Спасибо! Сообщение отправлено.</span><i>×</i></div>
+        </div>
+      </article>
+
+      <article class="card cell cell-half" aria-labelledby="captcha-title">
+        <h3 id="captcha-title">Капча, если она нужна</h3>
+        <p>Вставьте два ключа, и&nbsp;FetchIt сам подключит скрипт сервиса.</p>
+        <ul class="services">
+          <li><img src="../images/captcha/cloudflare.svg" alt="" width="32" height="32">Cloudflare Turnstile</li>
+          <li><img src="../images/captcha/recaptcha.svg" alt="" width="32" height="32">Google reCAPTCHA&nbsp;v3</li>
+          <li><svg viewBox="1 1 14 14" width="32" height="32" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1 13V3C1 1.89543 1.89543 1 3 1H13C14.1046 1 15 1.89543 15 3V13C15 14.1046 14.1046 15 13 15H3C1.89543 15 1 14.1046 1 13ZM11.7442 6.16791C12.1131 5.75687 12.0789 5.12463 11.6679 4.75576C11.2569 4.38688 10.6246 4.42106 10.2558 4.83209L7.44289 7.96645L6.18875 6.775C5.78835 6.39462 5.15539 6.41084 4.77501 6.81125C4.39462 7.21165 4.41084 7.84461 4.81125 8.22499L6.81125 10.125C7.00709 10.3111 7.26988 10.41 7.53981 10.3992C7.80973 10.3885 8.06382 10.269 8.24424 10.0679L11.7442 6.16791Z"/></svg>Яндекс SmartCaptcha</li>
+          <li><img src="../images/captcha/hcaptcha.svg" alt="" width="32" height="32">hCaptcha</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap" id="install" aria-labelledby="install-title">
+    <div class="head">
+      <h2 id="install-title">Установка в три шага</h2>
+      <p>Если вы работали с FormIt, остальное вам знакомо.
+        Пакет можно поставить поверх FetchIt 1 или 3 (<a href="https://github.com/GulomovCreative/FetchIt/blob/master/README.ru.md#переход-на-fetchit-4">что проверить</a>).</p>
+    </div>
+    <ol class="steps">
+      <li>
+        <h3>Установите пакет</h3>
+        <p>Это делается в Менеджере пакетов MODX. Если FormIt ещё нет, он установится вместе с&nbsp;FetchIt.</p>
+        <div class="stores">
+          <a href="https://modstore.pro/packages/utilities/fetchit"><img src="../images/stores/modstore.png" alt="" width="32" height="32"><b>modstore.pro</b><span>Маркетплейс</span></a>
+          <a href="https://extras.modx.com/package/fetchit"><img src="../images/stores/modx.svg" alt="" width="32" height="32"><b>MODX Extras</b><span>Официальный репозиторий</span></a>
+        </div>
+      </li>
+      <li>
+        <h3>Разметьте форму</h3>
+        <p>Это чанк с вашим HTML. Нового в нём только место для ошибки.</p>
+        <pre tabindex="0" role="region" aria-label="Чанк формы"><code><span class="dim">&lt;</span><span class="tag">form</span> <span class="attr">action</span>=<span class="str">"</span><span class="dim">[[</span><span class="sign">~</span><span class="dim">[[</span><span class="sign">*</span>id<span class="dim">]]]]</span><span class="str">"</span> <span class="attr">method</span>=<span class="str">"post"</span><span class="dim">&gt;</span>
+  <span class="dim">&lt;</span><span class="tag">label</span><span class="dim">&gt;</span>Email
+    <span class="dim">&lt;</span><span class="tag">input</span> <span class="attr">type</span>=<span class="str">"email"</span> <span class="attr">name</span>=<span class="str">"email"</span><span class="dim">&gt;</span>
+  <span class="dim">&lt;/</span><span class="tag">label</span><span class="dim">&gt;</span>
+  <span class="dim">&lt;</span><span class="tag">span</span> <mark>data-error="email"</mark><span class="dim">&gt;</span><span class="dim">&lt;/</span><span class="tag">span</span><span class="dim">&gt;</span>
+  <span class="dim">&lt;</span><span class="tag">button</span> <span class="attr">type</span>=<span class="str">"submit"</span><span class="dim">&gt;</span>Отправить<span class="dim">&lt;/</span><span class="tag">button</span><span class="dim">&gt;</span>
+<span class="dim">&lt;/</span><span class="tag">form</span><span class="dim">&gt;</span></code></pre>
+      </li>
+      <li>
+        <h3>Вызовите сниппет</h3>
+        <p>Параметры FormIt работают здесь как обычно.</p>
+        <pre tabindex="0" role="region" aria-label="Вызов сниппета"><code><span class="dim">[[</span><span class="sign">!</span><mark>FetchIt</mark><span class="dim">?</span>
+  <span class="tag">&amp;form</span>=<span class="str">`myForm.tpl`</span>
+  <span class="tag">&amp;hooks</span>=<span class="str">`email`</span>
+  <span class="tag">&amp;emailTo</span>=<span class="str">`info@example.com`</span>
+  <span class="tag">&amp;validate</span>=<span class="str">`email:email:required`</span>
+  <span class="tag">&amp;successMessage</span>=<span class="str">`Отправлено!`</span>
+<span class="dim">]]</span></code></pre>
+      </li>
+    </ol>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p>FetchIt распространяется бесплатно по лицензии <a href="https://github.com/GulomovCreative/FetchIt/blob/master/LICENSE">GPL-2.0</a></p>
+    <nav aria-label="Проект">
+      <a href="https://docs.modx.pro/components/fetchit/">Документация</a>
+      <a href="https://github.com/GulomovCreative/FetchIt">GitHub</a>
+      <a href="https://github.com/GulomovCreative/FetchIt/releases">Релизы</a>
+      <a href="https://github.com/GulomovCreative/FetchIt/issues">Сообщить о проблеме</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
