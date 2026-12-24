@@ -79,20 +79,20 @@ FetchIt бесплатно ставится через Менеджер паке
 <form action="[[~[[*id]]]]" method="post">
   <label>Имя
     <input type="text" name="name" value="[[+fi.name]]">
-    <span data-error="name">[[+fi.error.name]]</span>
   </label>
+  <span data-error="name">[[+fi.error.name]]</span>
   <label>Email
     <input type="email" name="email" value="[[+fi.email]]">
-    <span data-error="email">[[+fi.error.email]]</span>
   </label>
+  <span data-error="email">[[+fi.error.email]]</span>
   <button type="submit">Отправить</button>
 
-  <div data-success style="display: [[+fi.success:is=`1`:then=``:else=`none`]]">[[+fi.successMessage]]</div>
-  <div data-validation-error style="display: [[+fi.validation_error:is=`1`:then=``:else=`none`]]">[[+fi.validation_error_message]]</div>
+  <div role="status" data-success style="display: [[+fi.success:is=`1`:then=``:else=`none`]]">[[+fi.successMessage]]</div>
+  <div role="alert" data-validation-error style="display: [[+fi.validation_error:is=`1`:then=``:else=`none`]]">[[+fi.validation_error_message]]</div>
 </form>
 ```
 
-- `data-error="name"` получает текст ошибки поля `name`, а само поле получает `aria-invalid` и класс из `fetchit.frontend.input.invalid.class`.
+- `data-error="name"` получает текст ошибки поля `name`, а само поле получает `aria-invalid`, `aria-describedby` с id этой ошибки и класс из `fetchit.frontend.input.invalid.class`. Ставьте элемент вне `<label>`, иначе скринридер прочитает ошибку дважды.
 - `data-custom="name"` (необязательно) получает класс из `fetchit.frontend.custom.invalid.class`: например, обёртка поля.
 - `data-success` и `data-validation-error` показывают сообщение формы.
 - Плейсхолдеры `[[+fi.…]]` нужны для отправки без JavaScript. Если это не важно, их можно не ставить.
@@ -111,6 +111,7 @@ FetchIt сам добавит в форму ключ `data-fetchit`, конфи�
 | `clearFieldsOnSuccess` | `1` | Очистить поля после успешной отправки |
 | `formState` | `1` | Выводить состояние отправки в `data-fetchit-state` формы |
 | `ariaBusy` | `1` | Ставить форме `aria-busy="true"`, пока она отправляется |
+| `focusError` | `1` | Переводить фокус на первое поле с ошибкой после отправки с ошибками, см. [Доступность ошибок](#доступность-ошибок) |
 | `redirectTo` | | Куда перейти после успешной отправки: ID ресурса или адрес. Для FormIt это параметр его хука `redirect`, см. [Переход после отправки](#переход-после-отправки) |
 | `redirectParams` | | Параметры адреса `redirectTo`, JSON-объект |
 | `timeout` | `0` | Сколько секунд ждать ответа на одну попытку; `0` — без ограничения |
@@ -354,6 +355,14 @@ form:not([data-fetchit-state="sending"]) [data-upload] {
 Стиль опирается на `data-fetchit-state`: с `&formState=0` полоса останется скрытой.
 
 `fetch()` не сообщает о ходе загрузки, поэтому формы с файлом, который выбрал посетитель или добавил обработчик `fetchit:before`, отправляются через `XMLHttpRequest`: заголовки, таймаут, повторы и обработка ответа те же. Формы без файлов отправляются через `fetch()`, и `fetchit:progress` у них нет. Код сайта, который оборачивает `window.fetch`, формы с файлами не увидит. `&timeout` включает и загрузку: для больших файлов задавайте его с запасом.
+
+### Доступность ошибок
+
+Когда сервер возвращает ошибки полей, скрипт сообщает о них пользователям скринридеров:
+
+- Фокус переходит на первое поле с ошибкой. Он остаётся на месте, если посетитель за это время увёл его из формы (или его забрало ваше уведомление) и если обработчик `fetchit:error` отменил событие. `&focusError=0` выключает это для формы, если сайт управляет фокусом сам.
+- Поле получает в `aria-describedby` id своего элемента `data-error`; элементу без id скрипт его создаст. Остальные id в атрибуте остаются. Связь убирается вместе с ошибкой.
+- `data-validation-error` получает `role="alert"`, а `data-success` — `role="status"`, если у элемента нет своей роли.
 
 ## TypeScript
 
