@@ -60,16 +60,11 @@ class FetchItCaptcha
 
     /**
      * Error codes of Turnstile, reCAPTCHA and hCaptcha that mean a wrong
-     * secret key; the last three are hCaptcha's, for a key of another site
-     * key or a test key used with a real one
+     * secret key. The sitekey-secret-mismatch and not-using-dummy-* of
+     * hCaptcha are not here: a bot gets them too, with an answer for another
+     * site key.
      */
-    const SECRET_ERRORS = [
-        'missing-input-secret',
-        'invalid-input-secret',
-        'sitekey-secret-mismatch',
-        'not-using-dummy-secret',
-        'not-using-dummy-passcode',
-    ];
+    const SECRET_ERRORS = ['missing-input-secret', 'invalid-input-secret'];
 
     /** @var modX */
     protected $modx;
