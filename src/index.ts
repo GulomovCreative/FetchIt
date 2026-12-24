@@ -484,8 +484,9 @@ class FetchIt implements FetchItInstance {
    * The request failed (network error), the body was not a FetchIt answer
    * (a PHP error page, HTML after a redirect, JSON from a firewall),
    * handling the answer threw, the captcha gave no answer to send, or the
-   * data is too large to send: tell the visitor instead of failing silently. An HTTP error status with a
-   * FetchIt answer goes the normal way.
+   * data is too large to send: tell the visitor instead of failing
+   * silently. An HTTP error status with a FetchIt answer goes the normal
+   * way.
    */
   failRequest (error: unknown, formData: FormData) {
     // A form taken off the page while it was being sent (a modal closed)
@@ -511,10 +512,11 @@ class FetchIt implements FetchItInstance {
   }
 
   /**
-   * Whether the server would refuse the data for its size: all of it
-   * against config.maxSize, each file against config.maxFileSize. Only the
-   * values count, a little less than the request, so nothing the server
-   * takes is stopped here.
+   * Whether the data is over the limits of PHP: all of it against
+   * config.maxSize, each file against config.maxFileSize. Only the values
+   * count, a little less than the request, so data within post_max_size is
+   * never stopped by maxSize. PHP would take a form with a file over
+   * upload_max_filesize, but without the contents of the file.
    */
   isTooLarge (formData: FormData): boolean {
     const maxSize = this.config.maxSize || Infinity;

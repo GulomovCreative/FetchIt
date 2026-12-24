@@ -387,7 +387,9 @@ class FetchIt
      */
     private static function iniBytes($size)
     {
-        // ini_parse_quantity() is only in PHP 8.2 and later.
+        // ini_parse_quantity() is only in PHP 8.2 and later. A quoted value
+        // keeps its spaces, which PHP skips.
+        $size = trim($size);
         $units = ['k' => 1024, 'm' => 1024 ** 2, 'g' => 1024 ** 3];
         $unit = strtolower(substr($size, -1));
 

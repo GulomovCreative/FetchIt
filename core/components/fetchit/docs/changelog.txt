@@ -53,7 +53,9 @@ FetchIt 4 replaces both with one package and installs over either of them.
 - The size of the data is checked before it is sent: all of it against
   `post_max_size` and each file against `upload_max_filesize` of PHP. Over
   either, the visitor reads at once that the data is too large
-  (`fetchit_err_too_large`), without waiting for the upload.
+  (`fetchit_err_too_large`), without waiting for the upload. A form with a
+  file over `upload_max_filesize` used to reach the processing snippet, with
+  that file empty; it is no longer sent.
 
 ### Changed
 

@@ -1389,7 +1389,7 @@ class FetchItTest extends TestCase
 
     public function postMaxSizes()
     {
-        return [['1000', 1000], ['64K', 65536], ['8M', 8388608], ['1g', 1073741824]];
+        return [['1000', 1000], ['64K', 65536], ['8M', 8388608], ['8M ', 8388608], ['1g', 1073741824]];
     }
 
     public function testNoPostMaxSizeIsNoLimit()
