@@ -246,9 +246,10 @@ interface FetchItEventMap {
 }
 
 // The events are dispatched on the form and bubble: listen on the form, on an
-// element around it or on document. The events of a form already taken off
-// the page are dispatched on document too, after the form.
-interface HTMLElementEventMap extends FetchItEventMap {}
+// element around it or on document. When the answer comes after the form was
+// taken off the page, its events are dispatched on document too, after the
+// form. Take the form from detail.form: event.target may be another node.
+interface ElementEventMap extends FetchItEventMap {}
 interface DocumentEventMap extends FetchItEventMap {}
 
 /**
@@ -350,6 +351,8 @@ interface FetchItStatic {
 /**
  * Defined on pages with a FetchIt form or FetchItScript, once the
  * deferred fetchit.js has run: set FetchIt.Message from a deferred or module script, or on
- * DOMContentLoaded. Listeners of the events can be added any time. With fetchit.frontend.js.classname the class has another name.
+ * DOMContentLoaded. Listeners of the events on document can be added any
+ * time, those on a form once it is on the page. With
+ * fetchit.frontend.js.classname the class has another name.
  */
 declare var FetchIt: FetchItStatic;

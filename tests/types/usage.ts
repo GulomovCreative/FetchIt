@@ -76,6 +76,11 @@ document.querySelector('form')?.addEventListener('fetchit:success', event => {
   console.log(event.detail.response.text)
 })
 
+// Found by a selector, the form or an element around it is an Element.
+document.querySelector('#callback')?.addEventListener('fetchit:success', ({ detail }) => {
+  console.log(detail.response.message)
+})
+
 // ------------------------------------------------------ FetchIt.Message
 
 window.FetchIt.Message = {
