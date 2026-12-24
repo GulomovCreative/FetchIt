@@ -32,6 +32,10 @@ return [
                 'type' => 'combo-boolean',
                 'value' => true,
             ],
+            'focusError' => [
+                'type' => 'combo-boolean',
+                'value' => true,
+            ],
         ],
     ],
     'FetchItScript' => [

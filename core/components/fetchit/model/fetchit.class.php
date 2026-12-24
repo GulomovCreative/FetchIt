@@ -764,6 +764,7 @@ class FetchIt
             'clearFieldsOnSuccess' => (bool)$this->modx->getOption('clearFieldsOnSuccess', $this->config, 1, false),
             'formState' => (bool)$this->modx->getOption('formState', $this->config, 1, false),
             'ariaBusy' => (bool)$this->modx->getOption('ariaBusy', $this->config, 1, false),
+            'focusError' => (bool)$this->modx->getOption('focusError', $this->config, 1, false),
             'timeout' => max(0, (int)$this->modx->getOption('timeout', $this->config, 0, true)),
             'retries' => min(5, max(0, (int)$this->modx->getOption('retries', $this->config, 0, true))),
             'defaultNotifier' => $this->config['default_notifier'],

@@ -29,6 +29,8 @@ interface FetchItConfig extends FetchItObserveOptions {
   formState?: boolean | undefined;
   /** aria-busy="true" on the form while it is sent (&ariaBusy); on unless false */
   ariaBusy?: boolean | undefined;
+  /** Focus the first invalid field after a refusal (&focusError); on unless false */
+  focusError?: boolean | undefined;
   /**
    * Shown when the form could not be sent: a network error, an answer that
    * is not FetchIt's, a failed proof of work (and a captcha that gave no
@@ -261,7 +263,7 @@ interface FetchItInstance {
   readonly config: Readonly<FetchItConfig>;
   /** The data of the submission in progress or of the last one; undefined before the first */
   readonly formData: FormData | undefined;
-  /** Show an error at a field: its [data-error] elements, aria-invalid, the invalid classes */
+  /** Show an error at a field: its [data-error] elements, aria-invalid, aria-describedby, the invalid classes */
   setError(name: string, message?: unknown): void;
   clearError(name: string | null): { fields: Element[]; errors: HTMLElement[]; customErrors: Element[] };
   clearErrors(): void;

@@ -559,6 +559,12 @@ class FetchItTest extends TestCase
         $this->assertTrue($config['ariaBusy']);
     }
 
+    public function testClientConfigFocusesTheFirstErrorUnlessTurnedOff()
+    {
+        $this->assertTrue($this->fetchit()->clientConfig('abc')['focusError']);
+        $this->assertFalse($this->fetchit(['focusError' => '0'])->clientConfig('abc')['focusError']);
+    }
+
     public function testClientConfigTurnsTheStateOfTheFormOff()
     {
         $config = $this->fetchit(['formState' => '0', 'ariaBusy' => 0])->clientConfig('abc');

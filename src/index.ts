@@ -193,6 +193,8 @@ class FetchIt implements FetchItInstance {
   static tokenField = 'fetchit_token';
   // The field with the solution of the proof of work (FetchItGuard::POW).
   static powField = 'fetchit_pow';
+  // The number of the last id newErrorId() made.
+  static lastErrorId = 0;
   static events = {
     before: 'fetchit:before',
     success: 'fetchit:success',
@@ -258,6 +260,7 @@ class FetchIt implements FetchItInstance {
       },
     });
 
+    this.setMessageRoles();
     this.captcha = createCaptcha(this.form, this.config.captcha);
     this.prepareEvents();
 
@@ -289,6 +292,8 @@ class FetchIt implements FetchItInstance {
       const data = fingerprint(formData);
       formData.set('pageId', String(this.config.pageId));
       this.formData = formData;
+      // To tell later whether the visitor has moved on (focusFirstError()).
+      const focused = document.activeElement;
 
       this.clearErrors();
       this.clearFormMessages();
@@ -427,6 +432,11 @@ class FetchIt implements FetchItInstance {
           this.pending = false;
           // A captcha answer is good for one check.
           this.captcha?.reset();
+        }
+        // The errors are at the fields. Only now: a disabled field takes no
+        // focus.
+        if (shown && !response?.success) {
+          this.focusFirstError(focused);
         }
       }
     }, { signal });
@@ -969,6 +979,37 @@ class FetchIt implements FetchItInstance {
     return !sameDocument;
   }
 
+  /**
+   * Announce the messages of the form to screen readers: a role for the
+   * elements that have none of their own. Set at the start, as a live region
+   * has to be there before its text.
+   */
+  setMessageRoles () {
+    this.form.querySelectorAll('[data-success]:not([role])').forEach(element => element.setAttribute('role', 'status'));
+    this.form.querySelectorAll('[data-validation-error]:not([role])').forEach(element => element.setAttribute('role', 'alert'));
+  }
+
+  /**
+   * Focus the first invalid field that takes the focus: a hidden one does
+   * not (config.focusError; a config without it, from a page cached by an
+   * earlier version, has it on). A visitor who went elsewhere since the
+   * submission, or a dialog with the message, keeps the focus; focused is
+   * the element that had it then.
+   */
+  focusFirstError (focused: Element | null) {
+    const active = document.activeElement;
+    if (this.config.focusError === false
+      || (active && active !== focused && active !== document.body && !this.form.contains(active))) {
+      return;
+    }
+    this.elements
+      .filter(field => field.getAttribute('aria-invalid') === 'true')
+      .some(field => {
+        (field as HTMLElement).focus();
+        return document.activeElement === field;
+      });
+  }
+
   clearErrors () {
     this.fields.forEach(field => this.clearError(field.getAttribute('name')));
   }
@@ -984,6 +1025,7 @@ class FetchIt implements FetchItInstance {
 
     const errors = this.getErrors(name);
     errors.forEach(error => {
+      fields.forEach(field => FetchIt.describe(field, error.id, false));
       error.style.display = 'none'
       error.innerHTML = ''
     });
@@ -1005,7 +1047,8 @@ class FetchIt implements FetchItInstance {
       return;
     }
 
-    this.getFields(name).forEach(field => {
+    const fields = this.getFields(name);
+    fields.forEach(field => {
       if (this.inputInvalidClasses) {
         field.classList.add(...this.inputInvalidClasses);
       }
@@ -1020,6 +1063,8 @@ class FetchIt implements FetchItInstance {
       const safeMessage = FetchIt.sanitizeHTML(String(message)).trim();
       error.style.display = '';
       error.textContent = safeMessage;
+      error.id ||= FetchIt.newErrorId();
+      fields.forEach(field => FetchIt.describe(field, error.id, true));
     });
   }
 
@@ -1109,6 +1154,36 @@ class FetchIt implements FetchItInstance {
    */
   static escapeAttribute (value: string): string {
     return value.replace(/["\\]/g, '\\$&');
+  }
+
+  /**
+   * An id no element of the page has, for a [data-error] without one.
+   */
+  static newErrorId (): string {
+    let id: string;
+    do {
+      id = `fetchit-error-${++FetchIt.lastErrorId}`;
+    } while (document.getElementById(id));
+    return id;
+  }
+
+  /**
+   * Add an id to aria-describedby of a field or take it out; the other ids
+   * there, a hint of the field for example, stay.
+   */
+  static describe (field: Element, id: string, on: boolean) {
+    const before = (field.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+    const ids = before.filter(other => other !== id);
+    if (on) {
+      ids.push(id);
+    } else if (ids.length === before.length) {
+      return;
+    }
+    if (ids.length) {
+      field.setAttribute('aria-describedby', ids.join(' '));
+    } else {
+      field.removeAttribute('aria-describedby');
+    }
   }
 
   /**

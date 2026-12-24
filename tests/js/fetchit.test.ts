@@ -868,6 +868,114 @@ describe('validation errors', () => {
   })
 })
 
+describe('accessibility of errors', () => {
+  const refuse = (data: Record<string, string>) => respond({ success: false, message: 'Errors', data })
+
+  it('focuses the first invalid field of the form, whatever the order of the answer', async () => {
+    const form = mountForm()
+    FetchIt.create(config())
+    refuse({ email: 'Required', name: 'Too short' })
+
+    await submit(form)
+
+    expect(document.activeElement).toBe(field(form, 'name'))
+  })
+
+  it('skips invalid fields that take no focus', async () => {
+    const form = mountForm()
+    field(form, 'name').type = 'hidden'
+    FetchIt.create(config())
+    refuse({ name: 'Too short', email: 'Required' })
+
+    await submit(form)
+
+    expect(document.activeElement).toBe(field(form, 'email'))
+  })
+
+  it('leaves the focus alone with focusError off or fetchit:error cancelled', async () => {
+    const form = mountForm()
+    FetchIt.create(config({ focusError: false }))
+    refuse({ email: 'Required' })
+    await submit(form)
+    expect(document.activeElement).toBe(document.body)
+
+    const other = mountForm()
+    FetchIt.create(config())
+    on('fetchit:error', event => event.preventDefault())
+    await submit(other)
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('leaves the focus to a visitor who moved it out of the form', async () => {
+    const form = mountForm()
+    document.body.insertAdjacentHTML('beforeend', '<button id="send"></button><input id="search">')
+    const send = document.getElementById('send') as HTMLElement
+    const search = document.getElementById('search') as HTMLElement
+    FetchIt.create(config())
+    refuse({ email: 'Required' })
+
+    // A button outside the form that sends it still has the focus.
+    send.focus()
+    await submit(form)
+    expect(document.activeElement).toBe(field(form, 'email'))
+
+    send.focus()
+    form.dispatchEvent(new Event('submit', { cancelable: true }))
+    search.focus()
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(document.activeElement).toBe(search)
+  })
+
+  it('links a field to its error while it has one and keeps the other ids', async () => {
+    const form = mountForm()
+    const email = field(form, 'email')
+    const name = field(form, 'name')
+    email.setAttribute('aria-describedby', 'hint')
+    element(form, '[data-error="name"]').id = 'name-error'
+    FetchIt.create(config())
+    refuse({ email: 'Required', name: 'Too short' })
+
+    await submit(form)
+    // Shown twice, linked once.
+    FetchIt.instances.get(form)!.setError('email', 'Still required')
+
+    const id = element(form, '[data-error="email"]').id
+    expect(id).not.toBe('')
+    expect(email.getAttribute('aria-describedby')).toBe(`hint ${id}`)
+    expect(name.getAttribute('aria-describedby')).toBe('name-error')
+
+    email.dispatchEvent(new Event('input', { bubbles: true }))
+    name.dispatchEvent(new Event('input', { bubbles: true }))
+
+    expect(email.getAttribute('aria-describedby')).toBe('hint')
+    expect(name.hasAttribute('aria-describedby')).toBe(false)
+  })
+
+  it('makes an id that the page does not have', async () => {
+    const form = mountForm()
+    const next = (FetchIt as unknown as { lastErrorId: number }).lastErrorId + 1
+    document.body.insertAdjacentHTML('beforeend', `<p id="fetchit-error-${next}"></p>`)
+    FetchIt.create(config())
+    refuse({ email: 'Required' })
+
+    await submit(form)
+
+    expect(element(form, '[data-error="email"]').id).toBe(`fetchit-error-${next + 1}`)
+  })
+
+  it('gives the messages of the form a role unless they have one', () => {
+    const form = mountForm()
+    FetchIt.create(config())
+    expect(element(form, '[data-success]').getAttribute('role')).toBe('status')
+    expect(element(form, '[data-validation-error]').getAttribute('role')).toBe('alert')
+
+    const other = mountForm()
+    element(other, '[data-success]').setAttribute('role', 'note')
+    FetchIt.create(config())
+    expect(element(other, '[data-success]').getAttribute('role')).toBe('note')
+  })
+})
+
 function listen() {
   const details: Record<string, unknown> = {}
   for (const name of Object.values(FetchIt.events)) {
