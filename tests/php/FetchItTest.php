@@ -1342,9 +1342,9 @@ class FetchItTest extends TestCase
 
     const KEY = '0123456789abcdef0123456789abcdef';
 
-    private function refuse(array $server, array $post = [], array $files = [])
+    private function refuse(array $server, array $post = [], array $files = [], $postMaxSize = '8M')
     {
-        $refused = $this->fetchit()->refuseRequest($server, $post, $files);
+        $refused = $this->fetchit()->refuseRequest($server, $post, $files, $postMaxSize);
 
         return $refused === null ? null : [$refused['status'], $this->decode($refused['body'])['message']];
     }
@@ -1365,7 +1365,7 @@ class FetchItTest extends TestCase
     public function testAMalformedKeyIsRefused($key)
     {
         $this->assertSame([200, 'fetchit_err_action_nf'], $this->refuse(['HTTP_X_FETCHIT_ACTION' => $key], ['a' => '1']));
-        $this->assertSame([200, 'fetchit_err_action_nf'], $this->refuse(['HTTP_X_FETCHIT_ACTION' => $key, 'CONTENT_LENGTH' => '10']));
+        $this->assertSame([200, 'fetchit_err_action_nf'], $this->refuse(['HTTP_X_FETCHIT_ACTION' => $key, 'CONTENT_LENGTH' => '10485760']));
     }
 
     public function malformedKeys()
@@ -1373,13 +1373,28 @@ class FetchItTest extends TestCase
         return [['abc'], ['0'], ['../../config'], [strtoupper(self::KEY)], [self::KEY . '0']];
     }
 
-    public function testABodyOverPostMaxSizeSaysSo()
+    /**
+     * @dataProvider postMaxSizes
+     */
+    public function testABodyOverPostMaxSizeSaysSo($postMaxSize, $bytes)
     {
         // PHP leaves $_POST and $_FILES empty then.
-        $this->assertSame(
-            [413, 'fetchit_err_too_large'],
-            $this->refuse(['HTTP_X_FETCHIT_ACTION' => self::KEY, 'CONTENT_LENGTH' => '10485760'])
-        );
+        $server = ['HTTP_X_FETCHIT_ACTION' => self::KEY, 'CONTENT_LENGTH' => (string)($bytes + 1)];
+        $this->assertSame([413, 'fetchit_err_too_large'], $this->refuse($server, [], [], $postMaxSize));
+
+        // Within the limit: a body PHP does not read into $_POST, as JSON.
+        $server['CONTENT_LENGTH'] = (string)$bytes;
+        $this->assertNull($this->refuse($server, [], [], $postMaxSize));
+    }
+
+    public function postMaxSizes()
+    {
+        return [['1000', 1000], ['64K', 65536], ['8M', 8388608], ['1g', 1073741824]];
+    }
+
+    public function testNoPostMaxSizeIsNoLimit()
+    {
+        $this->assertNull($this->refuse(['HTTP_X_FETCHIT_ACTION' => self::KEY, 'CONTENT_LENGTH' => '10485760'], [], [], '0'));
     }
 
     public function testARequestWithoutFieldsIsLeftToTheRedirect()
@@ -1387,14 +1402,15 @@ class FetchItTest extends TestCase
         $this->assertNull($this->refuse([]));
         $this->assertNull($this->refuse(['HTTP_X_FETCHIT_ACTION' => self::KEY]));
         $this->assertNull($this->refuse(['HTTP_X_FETCHIT_ACTION' => self::KEY, 'CONTENT_LENGTH' => '0']));
-        $this->assertNull($this->refuse(['CONTENT_LENGTH' => '10']));
+        $this->assertNull($this->refuse(['CONTENT_LENGTH' => '10485760']));
         // Files arrived, so the body was not too large.
-        $this->assertNull($this->refuse(['HTTP_X_FETCHIT_ACTION' => self::KEY, 'CONTENT_LENGTH' => '10'], [], ['f' => ['name' => 'a']]));
+        $this->assertNull($this->refuse(['HTTP_X_FETCHIT_ACTION' => self::KEY, 'CONTENT_LENGTH' => '10485760'], [], ['f' => ['name' => 'a']]));
     }
 
-    private function openPage(array $fields = [], array $policies = ['load', 'view'])
+    private function openPage(array $fields = [], array $policies = [])
     {
         $resource = $this->modx->resources[7] = new FakeResource(7, $fields);
+        $resource->modx = $this->modx;
         $resource->policies = $policies;
         FetchIt::openPage($this->modx, 7);
 
@@ -1410,10 +1426,11 @@ class FetchItTest extends TestCase
     /**
      * @dataProvider closedPages
      */
-    public function testAPageTheVisitorMayNotOpenIsNotUsed(array $fields, array $policies = ['load', 'view'])
+    public function testAPageTheVisitorMayNotOpenIsNotUsed(array $fields, array $policies = [])
     {
         foreach (['web', 'shop'] as $context) {
-            $this->assertFalse($this->openPage($fields + ['context_key' => $context], $policies));
+            // Closed in its own context only.
+            $this->assertFalse($this->openPage($fields + ['context_key' => $context], [$context => $policies ?: ['load', 'view']]));
             $this->assertNull($this->modx->resource);
             $this->assertSame('web', $this->modx->context->key);
         }
@@ -1425,7 +1442,23 @@ class FetchItTest extends TestCase
             'unpublished' => [['published' => 0]],
             'deleted' => [['deleted' => 1]],
             'no view policy' => [[], ['load']],
+            'no load policy' => [[], ['view']],
         ];
+    }
+
+    public function testAPageOpenOnlyInItsContextIsUsed()
+    {
+        // The visitor is logged in to the context of the page, not to web.
+        $this->assertTrue($this->openPage(['context_key' => 'shop'], ['web' => []]));
+        $this->assertSame('shop', $this->modx->context->key);
+    }
+
+    public function testAContextThatCannotBePreparedIsNotUsed()
+    {
+        $this->modx->brokenContexts = ['shop'];
+
+        $this->assertFalse($this->openPage(['context_key' => 'shop']));
+        $this->assertSame('web', $this->modx->context->key);
     }
 
     public function testAMissingPageAndAClosedContextAreNotUsed()
