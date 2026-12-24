@@ -9,7 +9,8 @@
  *
  * The SQL is the part MySQL, MariaDB, SQL Server and SQLite share, with
  * positional parameters only: named ones used twice need emulated prepares.
- * Any error fails closed and is logged once per request and operation, with
+ * An error of a mark or a rate counter refuses the form; what the others mean
+ * is in CONSEQUENCES. Each is logged once per request and operation, with
  * the SQLSTATE and the driver code only: neither the query nor the message
  * of the driver, which may hold its values.
  */
@@ -91,7 +92,14 @@ class FetchItDbStore implements FetchItStore
      */
     public function hit($key, $window, $now)
     {
-        return $this->increment('r:' . $key, $window, $now, 'hit');
+        $row = 'r:' . $key;
+        if (!$this->increment($row, $window, $now, 'hit')) {
+            return null;
+        }
+        $read = $this->run('SELECT ' . $this->count() . ' FROM ' . $this->table() . ' WHERE k = ?', [$row], 'hit');
+        $value = $read instanceof PDOStatement ? $read->fetchColumn() : false;
+
+        return $value === false ? null : (int)$value;
     }
 
 
@@ -126,7 +134,7 @@ class FetchItDbStore implements FetchItStore
 
 
     /**
-     * Count a hit of the counter in a row.
+     * Add one to the counter a row holds: a rate counter or a tally.
      *
      * One UPDATE counts or starts a new window; a missing row is inserted,
      * and when another request inserted it meanwhile, the UPDATE runs again.
@@ -141,7 +149,7 @@ class FetchItDbStore implements FetchItStore
      * @param int $now
      * @param string $operation For the log, see run()
      *
-     * @return int|null
+     * @return bool false when it could not be stored (logged)
      */
     protected function increment($row, $window, $now, $operation)
     {
@@ -156,25 +164,22 @@ class FetchItDbStore implements FetchItStore
                 $start, $start, $now, $expires, $row,
             ], $operation);
             if (!$updated instanceof PDOStatement) {
-                return null;
+                return false;
             }
             if ($updated->rowCount() > 0) {
-                break;
+                return true;
             }
 
             $inserted = $this->run("INSERT INTO {$table} (k, since, {$count}, expires, v) VALUES (?, ?, 1, ?, NULL)", [$row, $now, $expires], $operation);
             if ($inserted instanceof PDOStatement) {
-                return 1;
+                return true;
             }
             if ($inserted !== 'duplicate' || $attempt === 1) {
-                return null;
+                return false;
             }
         }
 
-        $read = $this->run("SELECT {$count} FROM {$table} WHERE k = ?", [$row], $operation);
-        $value = $read instanceof PDOStatement ? $read->fetchColumn() : false;
-
-        return $value === false ? null : (int)$value;
+        return false;
     }
 
 
