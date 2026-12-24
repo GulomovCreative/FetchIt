@@ -14,6 +14,9 @@ class FetchIt
      */
     const SCRIPT_MARKER = '<!--FetchItScript-->';
 
+    /** How many forms the session remembers, the last shown ones */
+    const SESSION_FORMS = 50;
+
     public $version = '4.0.0';
     /** @var modX $modx */
     public $modx;
@@ -62,6 +65,14 @@ class FetchIt
      * @var bool[]
      */
     protected static $handled = [];
+
+    /**
+     * The actions this request has put in the session: a page with more
+     * forms than SESSION_FORMS keeps them all.
+     *
+     * @var bool[]
+     */
+    protected static $shown = [];
 
     /**
      * What submit() is processing, for finishRedirect(): action, key (of
@@ -946,7 +957,16 @@ HTML;
             if (!isset($_SESSION['FetchIt'])) {
                 $_SESSION['FetchIt'] = array();
             }
+            // Last in the order, so a form shown again outlives the older ones.
+            unset($_SESSION['FetchIt'][$action]);
             $_SESSION['FetchIt'][$action] = $scriptProperties;
+            self::$shown[$action] = true;
+            $_SESSION['FetchIt'] = array_slice(
+                $_SESSION['FetchIt'],
+                -max(self::SESSION_FORMS, count(self::$shown)),
+                null,
+                true
+            );
             return;
         }
 
