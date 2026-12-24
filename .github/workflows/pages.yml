@@ -1,0 +1,56 @@
+name: Pages
+
+# Publishes site/, the landing page of the project, to GitHub Pages:
+# https://gulomovcreative.github.io/FetchIt/. The source of Pages in the
+# settings of the repository must be "GitHub Actions".
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'site/**'
+      - assets/components/fetchit/js/fetchit.js
+      - _build/ci/site.sh
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+concurrency:
+  # A deployment that has started is left to finish.
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    # bash -eo pipefail: a failing command in a pipe fails the step.
+    shell: bash
+
+jobs:
+  deploy:
+    name: Deploy
+    # Started by hand, it still publishes only what is in master.
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Put the script of the package next to the page
+        run: _build/ci/site.sh
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
