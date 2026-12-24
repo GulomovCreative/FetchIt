@@ -728,6 +728,22 @@
 		return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 	}
 	/**
+	* The data of the form with the button that sent it, as a submission without
+	* JavaScript has it. A button that a listener took out of the form meanwhile
+	* is left out: FormData would throw.
+	*/
+	function submittedData(form, submitter) {
+		if (!submitter || submitter.form !== form) return new FormData(form);
+		try {
+			new FormData(document.createElement("form"), submitter);
+		} catch {
+			return new FormData(form, submitter);
+		}
+		const formData = new FormData(form);
+		if (submitter.name && submitter.type !== "image" && !submitter.matches(":disabled")) formData.append(submitter.name, submitter.value);
+		return formData;
+	}
+	/**
 	* The data of a submission as a string, to tell whether the form is sent
 	* again with the same data: the fields of the form, without the token, the
 	* proof of work and the captcha answer, which are new for each submission.
@@ -791,7 +807,7 @@
 				if (FetchIt.instances.get(this.form) !== this) return;
 				event.preventDefault();
 				if (this.pending) return;
-				const formData = new FormData(this.form);
+				const formData = submittedData(this.form, event.submitter);
 				const data = fingerprint(formData);
 				formData.set("pageId", String(this.config.pageId));
 				this.formData = formData;

@@ -93,6 +93,30 @@ function submissionKey (): string {
 }
 
 /**
+ * The data of the form with the button that sent it, as a submission without
+ * JavaScript has it. A button that a listener took out of the form meanwhile
+ * is left out: FormData would throw.
+ */
+function submittedData (form: HTMLFormElement, submitter: HTMLButtonElement | HTMLInputElement | null | undefined): FormData {
+  if (!submitter || submitter.form !== form) {
+    return new FormData(form);
+  }
+  try {
+    // Throws, as the button is not of this form, where FormData knows the
+    // second argument; older browsers ignore it.
+    new FormData(document.createElement('form'), submitter);
+  } catch {
+    return new FormData(form, submitter);
+  }
+  const formData = new FormData(form);
+  // The coordinates of an image button are not known here.
+  if (submitter.name && submitter.type !== 'image' && !submitter.matches(':disabled')) {
+    formData.append(submitter.name, submitter.value);
+  }
+  return formData;
+}
+
+/**
  * The data of a submission as a string, to tell whether the form is sent
  * again with the same data: the fields of the form, without the token, the
  * proof of work and the captcha answer, which are new for each submission.
@@ -226,7 +250,7 @@ class FetchIt implements FetchItInstance {
         return;
       }
 
-      const formData = new FormData(this.form);
+      const formData = submittedData(this.form, event.submitter as HTMLButtonElement | HTMLInputElement | null | undefined);
       // Before the listeners of fetchit:before add to it, as they may add
       // something new each time.
       const data = fingerprint(formData);
