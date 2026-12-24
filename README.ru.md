@@ -264,7 +264,7 @@ if (preg_match('/@(mailinator|tempmail)\./i', $email)) {
 
 ## События и JavaScript
 
-События отправляются на самой форме и всплывают: слушать их можно на форме, на элементе вокруг неё или на `document`, если нужны все формы страницы. События формы, которую уже убрали со страницы (закрыли модалку), до `document` тоже доходят. В `event.detail` лежат форма (`form`), её данные (`formData`) и экземпляр FetchIt (`fetchit`), а начиная с `fetchit:after` ещё и ответ сервера (`response`). У `fetchit:error` без ответа есть причина (`error`), у `fetchit:reset` только `form` и `fetchit`.
+События отправляются на самой форме и всплывают: слушать их можно на форме, на элементе вокруг неё или на `document`, если нужны все формы страницы. Если ответ пришёл, когда форму уже убрали со страницы (модалку удалили при закрытии), её события до `document` тоже доходят. В `event.detail` лежат форма (`form`), её данные (`formData`) и экземпляр FetchIt (`fetchit`), а начиная с `fetchit:after` ещё и ответ сервера (`response`). У `fetchit:error` без ответа есть причина (`error`), у `fetchit:reset` только `form` и `fetchit`.
 
 | Событие | Когда | Отмена (`event.preventDefault()`) |
 |---|---|---|
@@ -285,13 +285,13 @@ document.addEventListener('fetchit:success', ({ detail }) => {
   ym(12345678, 'reachGoal', 'form_' + detail.form.id)
 })
 
-// Только одна форма
+// Только одна форма, которая уже есть на странице
 document.querySelector('#callback').addEventListener('fetchit:success', ({ detail }) => {
   console.log(detail.response.message)
 })
 ```
 
-В Alpine и Vue обработчик можно повесить прямо в разметке: `<form @fetchit:success="open = false">`.
+В Alpine и Vue обработчик можно повесить прямо в разметке: `<form @fetchit:success="open = false">`. Если форма загружается позже, слушайте `document` и берите форму из `detail.form`: в `event.target` может быть другой узел. `stopPropagation()` на форме или элементе вокруг неё не пустит событие до `document`.
 
 `FetchIt.Message` принимает хуки `before`, `after(message)`, `success(message)`, `error(message)` и `reset`. Они вызываются перед событием того же момента (кроме `reset`: он после `fetchit:reset`), так что отмена события их не отменяет:
 

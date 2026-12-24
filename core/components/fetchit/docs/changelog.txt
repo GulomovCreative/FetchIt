@@ -58,8 +58,10 @@ FetchIt 4 replaces both with one package and installs over either of them.
   that file empty; it is no longer sent.
 - The `fetchit:*` events are dispatched on the form and bubble, so a listener
   can go on one form or into its markup (`@fetchit:success` in Alpine and
-  Vue). Listeners on `document` get them as before, also for a form already
-  taken off the page; `event.target` is now the form instead of `document`.
+  Vue). Listeners on `document` still get them, also when the answer comes
+  after the form was taken off the page, unless a listener on the way calls
+  `stopPropagation()`. `event.target` is no longer always `document`: take
+  the form from `event.detail.form`.
 
 ### Changed
 
