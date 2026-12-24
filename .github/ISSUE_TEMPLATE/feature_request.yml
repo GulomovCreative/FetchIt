@@ -1,27 +1,27 @@
-name: Улучшение
-description: Новое поведение или API
+name: Улучшение / Feature
+description: Новое поведение или API / New behaviour or API
 title: "[feat]: "
 labels: ["enhancement"]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: Задача
-      description: Какую боль закрываете. Не «было бы круто».
+      label: Задача / Problem
+      description: Какую боль закрываете. Не «было бы круто». / The problem it solves, not “it would be nice”.
       placeholder: В кастомном чанке success-блок не обновляется после AJAX, только после reload.
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Предложение
+      label: Предложение / Proposal
       placeholder: Добавить [data-success] и обновлять его из response.message, как [data-error] для полей.
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
-      label: Альтернативы
-      description: Что уже пробовали или почему не хватает событий fetchit:success.
+      label: Альтернативы / Alternatives
+      description: Что уже пробовали или почему не хватает событий fetchit:success. / What you have tried, or why the fetchit:success events are not enough.
     validations:
       required: false
