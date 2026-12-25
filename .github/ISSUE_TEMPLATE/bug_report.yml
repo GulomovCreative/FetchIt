@@ -34,7 +34,7 @@ body:
     attributes:
       label: Версии / Versions
       description: "FetchIt / MODX / PHP"
-      placeholder: "FetchIt 4.0.0, MODX 3.2.4-pl, PHP 8.3.0"
+      placeholder: "FetchIt 4.1.0, MODX 3.2.4-pl, PHP 8.3.0"
     validations:
       required: true
   - type: textarea

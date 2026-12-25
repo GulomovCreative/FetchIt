@@ -15,7 +15,7 @@ if (!defined('MODX_CORE_PATH')) {
 return [
     'name' => 'FetchIt',
     'name_lower' => 'fetchit',
-    'version' => '4.0.0',
+    'version' => '4.1.0',
     'release' => 'pl',
     // Install package to site right after build; PKG_DIST=1 only builds it
     'install' => !getenv('PKG_DIST'),
