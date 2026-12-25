@@ -398,7 +398,8 @@ pre .sign { color: #f29cb8; }
 .footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .875rem; }
 .footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem 2rem; padding-block: 1.75rem; }
 .footer nav { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
-.footer a { color: inherit; }
+.footer p { text-wrap: balance; }
+.footer a { color: inherit; white-space: nowrap; }
 .footer nav a { text-decoration: none; }
 .footer a:hover { color: var(--ink); }
 
