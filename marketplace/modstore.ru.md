@@ -124,6 +124,7 @@ formit, AjaxForm, формы, fetch, ajax, e-mail, защита от спама,
 ## Поле: Ссылки
 
 - Документация: https://docs.modx.pro/components/fetchit/
+- Демо-сайт: https://gulomovcreative.github.io/FetchIt/ru/
 - Репозиторий: https://github.com/GulomovCreative/FetchIt
 - Лицензия: GPL-2.0
 - In English: описание из [`modstore.en.md`](modstore.en.md)
