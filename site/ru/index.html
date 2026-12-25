@@ -193,7 +193,7 @@
           <li><button type="button" data-tool="alpine" aria-pressed="false" data-needs-js disabled><img src="../images/tools/alpine.svg" alt="" width="24" height="24">Alpine</button></li>
           <li><button type="button" data-tool="vue" aria-pressed="false" data-needs-js disabled><img src="../images/tools/vue.svg" alt="" width="24" height="24">Vue</button></li>
         </ul>
-        <p class="more"><a href="https://docs.modx.pro/components/fetchit/examples/scenarios/">и&nbsp;многое другое</a></p>
+        <p class="more"><a class="away" href="https://docs.modx.pro/components/fetchit/examples/scenarios/">и&nbsp;многое другое</a></p>
         <div class="code" id="examples">
           <div class="code-top"><span id="example-name">Цель в Яндекс Метрике</span><button class="copy" type="button" hidden><span>Скопировать</span><span data-for="copied">Скопировано</span><span data-for="failed">Не вышло</span></button></div>
           <pre tabindex="0" role="region" aria-label="Событие в Google Analytics" data-for="google-analytics"><code><span class="tag">const</span> form = document.querySelector(<span class="str">'#callback'</span>)
@@ -238,11 +238,24 @@ Vue.createApp({ data: () <span class="tag">=&gt;</span> ({ sent: false }) }).mou
       </article>
 
       <article class="card cell cell-half" aria-labelledby="notices-title">
-        <h3 id="notices-title">Уведомления из коробки</h3>
-        <p>Включаются одной настройкой, скринридеры их озвучивают, а&nbsp;цвета задаются&nbsp;CSS-переменными.</p>
-        <div class="toasts" aria-hidden="true">
-          <div class="toast toast-error"><span>Проверьте поля формы</span><svg viewBox="0 0 22 22"><path d="m6.5 6.5 9 9m0-9-9 9"/></svg></div>
-          <div class="toast"><span>Спасибо! Сообщение отправлено.</span><svg viewBox="0 0 22 22"><path d="m6.5 6.5 9 9m0-9-9 9"/></svg></div>
+        <h3 id="notices-title">Уведомления: встроенные или&nbsp;свои</h3>
+        <p>Встроенные включаются одной настройкой. Вместо них можно подключить свои или&nbsp;готовую библиотеку.</p>
+        <div class="notices">
+          <div class="toasts" aria-hidden="true">
+            <div class="toast toast-error"><span>Проверьте поля формы</span><svg viewBox="0 0 22 22"><path d="m6.5 6.5 9 9m0-9-9 9"/></svg></div>
+            <div class="toast"><span>Спасибо! Сообщение отправлено.</span><svg viewBox="0 0 22 22"><path d="m6.5 6.5 9 9m0-9-9 9"/></svg></div>
+          </div>
+          <p id="libraries">Примеры для готовых библиотек</p>
+          <ul class="tags" aria-labelledby="libraries">
+            <li><a href="https://docs.modx.pro/components/fetchit/examples/notifications/alertifyjs">AlertifyJS</a></li>
+            <li><a href="https://docs.modx.pro/components/fetchit/examples/notifications/awesome-notifications">Awesome Notifications</a></li>
+            <li><a href="https://docs.modx.pro/components/fetchit/examples/notifications/jgrowl">jGrowl</a></li>
+            <li><a href="https://docs.modx.pro/components/fetchit/examples/notifications/notiflix-notify">Notiflix.Notify</a></li>
+            <li><a href="https://docs.modx.pro/components/fetchit/examples/notifications/notyf">Notyf</a></li>
+            <li><a href="https://docs.modx.pro/components/fetchit/examples/notifications/sweetalert2">SweetAlert2</a></li>
+            <li><a href="https://docs.modx.pro/components/fetchit/examples/notifications/toastifyjs">Toastify JS</a></li>
+            <li><a class="away" href="https://docs.modx.pro/components/fetchit/examples/notifications/">Все&nbsp;примеры</a></li>
+          </ul>
         </div>
       </article>
 
