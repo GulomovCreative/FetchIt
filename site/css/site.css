@@ -439,17 +439,17 @@ pre .sign { color: #f29cb8; }
 .button.github::before, .button.github::after { margin-bottom: var(--cap); }
 
 #star { padding-bottom: clamp(4.5rem, 9vw, 7.5rem); }
-.star { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem 1.5rem; padding: clamp(1.25rem, 2.6vw, 2rem); }
-.star > div { flex: 1; min-width: min(100%, 16rem); }
+/* Everything in one column, and the star looks out from behind the top edge */
+.star { display: grid; justify-items: center; padding: 0 1.25rem clamp(1.75rem, 3vw, 2.25rem); text-align: center; }
 /* The star is glad when the pointer or the focus comes to the card */
-.star-face { flex: none; transform: rotate(-8deg); transition: transform .25s; }
+.star-face { margin-top: -2.75rem; transform: rotate(-8deg); transition: transform .25s; }
 .star-glad { opacity: 0; }
 .star:is(:hover, :focus-within) .star-face { transform: rotate(6deg) scale(1.08); animation: hop .5s; }
 .star:is(:hover, :focus-within) .star-open { opacity: 0; }
 .star:is(:hover, :focus-within) .star-glad { opacity: 1; }
 @keyframes hop { 40% { translate: 0 -.5rem; } 70% { translate: 0 .125rem; } }
-.star h2 { font-size: 1.375rem; line-height: 1.25; letter-spacing: -.022em; }
-.star p { margin-top: .375rem; color: var(--muted); font-size: .9375rem; }
+.star h2 { margin-top: .75rem; font-size: 1.5rem; line-height: 1.25; letter-spacing: -.022em; }
+.star p { margin: .375rem 0 1.25rem; text-wrap: balance; color: var(--muted); font-size: .9375rem; }
 
 .footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .875rem; }
 .footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem 2rem; padding-block: 1.75rem; }
