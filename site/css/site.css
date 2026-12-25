@@ -303,16 +303,18 @@ p { text-wrap: pretty; }
 .pow-foot .button { flex: none; }
 
 /* The toasts in the colours of the package */
-.notices { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 1.5rem; margin-top: 1.75rem; }
-.notices > a { color: var(--muted); font-size: .875rem; line-height: 1.25rem; text-decoration: none; }
-.notices > a:hover { color: var(--ink); }
-.toasts { display: grid; gap: .625rem; width: min(100%, 24rem); }
-.toast { display: flex; gap: .75rem; padding: .875rem 1rem .875rem 1.125rem; border: 1px solid #b9f8cf; border-radius: var(--radius); background: #dcfce7; color: #016630; line-height: 1.4; box-shadow: 0 .25rem .75rem rgb(0 0 0 / .08); }
+/* The same frame as the captcha services have: the pair on top, the link in the last row */
+.notices { flex: 1; display: flex; flex-direction: column; margin-top: 1.75rem; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); }
+.toasts { flex: 1; display: grid; align-content: center; justify-content: center; grid-template-columns: minmax(0, 23rem); gap: .625rem; padding: 1.25rem; }
+.notices > a { display: flex; align-items: center; justify-content: center; height: 2.75rem; border-top: 1px solid var(--line); color: var(--ink); font-size: .9375rem; font-weight: 500; line-height: 1; text-decoration: none; transition: background .15s; }
+.notices > a:hover { background: var(--soft); }
+.notices > a:focus-visible { outline-offset: -3px; border-radius: var(--radius); }
+.toast { display: flex; gap: .75rem; padding: .75rem .875rem .75rem 1rem; font-size: .9375rem; border: 1px solid #b9f8cf; border-radius: var(--radius); background: #dcfce7; color: #016630; line-height: 1.4; box-shadow: 0 .25rem .75rem rgb(0 0 0 / .08); }
 .toast-error { border-color: #ffc9c9; background: #ffe2e2; color: #9f0712; }
 .toast span { flex: 1; }
 /* A square as high as a line of the text, with the cross in its middle */
 .toast svg { flex: none; margin-top: -.055rem; width: 1.4em; height: 1.4em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; opacity: .85; }
-@media (max-width: 30rem) { .toast { padding: .6875rem .875rem; font-size: .875rem; } }
+@media (max-width: 30rem) { .toasts { padding: .875rem; } .toast { gap: .5rem; padding: .6875rem .75rem; font-size: .8125rem; } }
 
 /* One list with hairlines between the services */
 .services { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-top: 1.75rem; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--line); }
