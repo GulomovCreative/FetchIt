@@ -301,23 +301,35 @@ p { text-wrap: pretty; }
 
 /* The toasts in the colours of the package */
 .notices { flex: 1; display: flex; flex-direction: column; margin-top: 1.75rem; }
-.toasts { flex: 1; display: grid; align-content: center; justify-items: center; gap: .5rem; padding: 1rem; border-radius: var(--radius); background: var(--soft); }
-.toast { display: flex; gap: .75rem; width: 100%; max-width: 21rem; padding: .5rem .75rem .5rem .875rem; font-size: .9375rem; border: 1px solid #b9f8cf; border-radius: var(--radius); background: #dcfce7; color: #016630; line-height: 1.4; box-shadow: 0 .25rem .75rem rgb(0 0 0 / .08); }
+.notices h4 { margin: 0 0 .625rem; color: var(--muted); font-size: .8125rem; font-weight: 500; line-height: 1.25rem; }
+/* One on top of the other, the way they come up in the corner of a page */
+.toasts { width: min(100%, 23rem); margin-bottom: 1.5rem; }
+.toasts .toast + .toast { position: relative; margin: -.25rem 0 0 1.25rem; }
+.toast { display: flex; gap: .75rem; margin-right: 1.25rem; padding: .5rem .75rem .5rem .875rem; font-size: .9375rem; border: 1px solid #b9f8cf; border-radius: var(--radius); background: #dcfce7; color: #016630; line-height: 1.4; box-shadow: 0 .25rem .75rem rgb(0 0 0 / .08); }
 .toast-error { border-color: #ffc9c9; background: #ffe2e2; color: #9f0712; }
 .toast span { flex: 1; }
 /* A square as high as a line of the text, with the cross in its middle */
 .toast svg { flex: none; margin-top: -.055rem; width: 1.4em; height: 1.4em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; opacity: .85; }
+@media (max-width: 30rem) {
+  .toast { margin-right: .75rem; font-size: .875rem; }
+  .toasts .toast + .toast { margin-left: .75rem; }
+}
 
-.notices p { margin-top: 1rem; color: var(--muted); font-size: .8125rem; }
-/* Seven libraries and the way to all of them: two even rows, or four on a phone */
-.tags { display: grid; grid-template-columns: 1fr 1fr; gap: .375rem; margin-top: .5rem; }
-.tags a { display: flex; align-items: center; justify-content: center; height: 2rem; padding-inline: .375rem; border: 1px solid var(--line); border-radius: var(--small); color: var(--ink); font-size: .8125rem; line-height: 1; text-decoration: none; white-space: nowrap; transition: border-color .15s, background .15s; }
-.tags a:hover { border-color: var(--control); background: var(--soft); }
-.tags .away { border-color: transparent; color: var(--accent-text); }
-@media (min-width: 40rem) { .tags { grid-template-columns: repeat(4, auto); } }
-
-/* One list with hairlines between the services */
-.services { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-top: 1.75rem; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--line); }
+/* Lists with hairlines: the captcha services, the libraries for notifications */
+.services, .libraries { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--line); }
+.services { margin-top: 1.75rem; }
+.libraries a { position: relative; display: flex; align-items: center; justify-content: space-between; height: 100%; min-height: 2.375rem; padding-inline: .875rem; background: var(--card); color: var(--ink); font-size: .875rem; line-height: 1; text-decoration: none; white-space: nowrap; transition: background .15s; }
+.libraries a::after { opacity: 0; transition: opacity .15s, transform .15s; }
+.libraries a:hover { background: var(--soft); }
+.libraries a:is(:hover, :focus-visible, [data-all])::after { opacity: 1; }
+.libraries a:focus-visible { outline-offset: -3px; border-radius: var(--radius); }
+.libraries [data-all] { color: var(--accent-text); }
+/* The long name takes the place of the arrow */
+@media (max-width: 30rem) {
+  .libraries { grid-template-columns: 1fr auto; }
+  .libraries a { padding-inline: .625rem; font-size: .8125rem; }
+  .libraries a:not([data-all])::after { display: none; }
+}
 .services li { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .625rem; padding: 1.25rem .5rem; background: var(--card); font-size: .9375rem; font-weight: 500; text-align: center; }
 .services :is(img, svg) { object-fit: contain; width: 2rem; height: 2rem; }
 @media (max-width: 30rem) { .services li { font-size: .8125rem; } }
@@ -444,9 +456,6 @@ pre .sign { color: #f29cb8; }
 .star { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.25rem 2rem; padding: clamp(1.25rem, 2.6vw, 2rem); }
 .star h2 { font-size: 1.375rem; line-height: 1.25; letter-spacing: -.022em; }
 .star p { margin-top: .375rem; color: var(--muted); font-size: .9375rem; }
-.star-links { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; font-size: .9375rem; }
-.star-links a:not(.button) { color: var(--muted); text-decoration: none; }
-.star-links a:not(.button):hover { color: var(--ink); }
 
 .footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .875rem; }
 .footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem 2rem; padding-block: 1.75rem; }
