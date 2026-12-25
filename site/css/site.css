@@ -125,10 +125,12 @@ p { text-wrap: pretty; }
 .hero::before, .hero::after { content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none; }
 .hero::before { background: radial-gradient(circle, var(--dot) 1px, transparent 1.5px) center top / 1.5rem 1.5rem; -webkit-mask: radial-gradient(ellipse 54rem 46rem at 50% 14rem, #000 20%, transparent); mask: radial-gradient(ellipse 54rem 46rem at 50% 14rem, #000 20%, transparent); }
 .hero::after { background: radial-gradient(ellipse 46rem 30rem at 50% 4rem, var(--glow), transparent); }
-.pill { display: inline-flex; align-items: center; margin-bottom: 1.5rem; padding: .3125rem .875rem; border: 1px solid var(--line); border-radius: 99px; background: var(--card); box-shadow: var(--shadow-s); color: var(--muted); font-size: .875rem; line-height: 1.5; text-decoration: none; transition: border-color .15s; }
-.pill:hover { border-color: var(--control); }
-.pill b { margin-right: .75rem; padding-right: .75rem; border-right: 1px solid var(--line); color: var(--ink); font-weight: 500; }
+.pill { display: inline-flex; align-items: center; gap: .5rem; height: 2rem; margin-bottom: 1.5rem; padding: 0 .75rem; border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); border-radius: 99px; background: color-mix(in srgb, var(--card) 45%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: var(--muted); font-size: .8125rem; font-weight: 500; line-height: 1; text-decoration: none; white-space: nowrap; transition: border-color .15s, color .15s; }
+.pill:hover { border-color: color-mix(in srgb, var(--ink) 32%, transparent); color: var(--ink); }
+.pill b { color: var(--ink); font-weight: inherit; }
+.pill::before { content: ''; width: .375rem; height: .375rem; border-radius: 50%; background: var(--accent); }
 .pill::after, .button-next::after { content: ''; width: .875rem; height: .875rem; margin-left: .5rem; background: currentColor; -webkit-mask: var(--arrow); mask: var(--arrow); --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 8h11M9 3.5 13.5 8 9 12.5'/%3E%3C/svg%3E"); }
+.pill::after { width: .75rem; height: .75rem; margin-left: -.125rem; }
 .button-next::after { transform: rotate(90deg); }
 .hero h1 { max-width: 17em; margin-inline: auto; font-size: min(8.7vw, clamp(2.25rem, 5.2vw, 4.25rem)); }
 .hero h1 em { background: linear-gradient(100deg, var(--accent-text), var(--accent-far)); -webkit-background-clip: text; background-clip: text; color: transparent; font-style: normal; }
@@ -312,7 +314,7 @@ p { text-wrap: pretty; }
 .hash p b { color: var(--accent-text); font-weight: 400; }
 .hash div { display: flex; align-items: center; justify-content: space-between; min-height: 1.5625rem; }
 .hash output { color: var(--ink); font-family: var(--mono); font-variant-numeric: tabular-nums; }
-#pow-state { --state: var(--accent-text); min-width: 6rem; padding: .125rem .75rem; border-radius: 99px; background: color-mix(in srgb, var(--state) 12%, transparent); color: var(--state); font-size: .875rem; font-weight: 500; line-height: 1.5; text-align: center; }
+#pow-state { --state: var(--accent-text); display: grid; place-content: center; min-width: 5.5rem; height: 1.5rem; border-radius: 99px; background: color-mix(in srgb, var(--state) 12%, transparent); color: var(--state); font-size: .8125rem; font-weight: 500; line-height: 1; }
 #pow-state:empty { visibility: hidden; }
 [data-state="done"] #pow-state { --state: var(--good); }
 .cost { display: grid; gap: 1rem; margin: 0; font-size: .875rem; }
@@ -332,7 +334,8 @@ p { text-wrap: pretty; }
 .toast { display: flex; gap: .75rem; width: 100%; max-width: 23rem; padding: .75rem 1rem; border: 1px solid #b9f8cf; border-radius: var(--radius); background: #dcfce7; color: #016630; line-height: 1.4; box-shadow: 0 .25rem .75rem rgb(0 0 0 / .08); }
 .toast-error { border-color: #ffc9c9; background: #ffe2e2; color: #9f0712; }
 .toast span { flex: 1; }
-.toast i { padding-inline: .25rem; font-size: 1.25rem; font-style: normal; line-height: 1; opacity: .85; }
+/* A square as high as a line of the text, with the cross in its middle */
+.toast svg { flex: none; width: 1.4em; height: 1.4em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; opacity: .85; }
 
 /* One list with hairlines between the services */
 .services { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-top: 1.75rem; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--line); }
