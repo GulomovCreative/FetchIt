@@ -150,11 +150,16 @@ p { text-wrap: pretty; }
 .art svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .drift { position: absolute; inset: 0; animation: drift 6s var(--from, 0s) ease-in-out infinite alternate; }
 .art svg.drift { --by: .7%; animation-duration: 4.5s; }
+/* The higher a field, the fainter its shadow */
+.cast { animation: cast 4.5s var(--from) ease-in-out infinite alternate; }
+@keyframes cast { from { opacity: .6; } }
 @keyframes drift { from { transform: translateY(calc(-1 * var(--by, 1%))); } to { transform: translateY(var(--by, 1%)); } }
-@media (prefers-reduced-motion: reduce) { .drift { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .drift, .cast { animation: none !important; } }
 .art text { font: 600 27px Onest, 'Onest Fallback', sans-serif; letter-spacing: -.02em; }
 .art .text-top { fill: #33404e; font-size: 19px; }
 @media (min-width: 56rem) {
+  /* The window without the header, and the header it lies under */
+  .hero { display: grid; align-items: center; min-height: calc(clamp(44rem, 100svh - 4.0625rem, 60rem) + 4.0625rem); }
   .hero .wrap { grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr); gap: 1.5rem; }
   .art { width: min(100%, 32rem); margin-inline: auto 0; }
 }
