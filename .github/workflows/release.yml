@@ -105,6 +105,7 @@ jobs:
             # A rerun: refresh the notes and the package.
             gh release edit "$TAG" --notes-file _packages/notes.md
           else
-            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file _packages/notes.md
+            version="${TAG#v}"
+            gh release create "$TAG" --verify-tag --title "FetchIt ${version%-pl}" --notes-file _packages/notes.md
           fi
           gh release upload "$TAG" "_packages/$SIGNATURE.transport.zip" --clobber
