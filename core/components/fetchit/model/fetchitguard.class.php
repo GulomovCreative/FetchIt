@@ -239,6 +239,10 @@ class FetchItGuard
     /**
      * The service fields for one form: a fresh token and the trap.
      *
+     * The style moves the trap off the page and wins over "hidden", which
+     * more bots look for. A Content-Security-Policy may block the style: then
+     * "hidden" hides the trap, and fetchit.js sets the style (hideTrap()).
+     *
      * @param string $action
      *
      * @return string
@@ -252,7 +256,7 @@ class FetchItGuard
         $label = htmlspecialchars($this->modx->lexicon('fetchit_trap_label'), ENT_QUOTES);
 
         return '<input type="hidden" name="' . self::TOKEN . '" value="' . $this->issue($action) . '">'
-            . '<div style="position:absolute!important;left:-10000px!important;width:1px;height:1px;overflow:hidden" aria-hidden="true">'
+            . '<div hidden style="display:block!important;position:absolute!important;left:-10000px!important;width:1px;height:1px;overflow:hidden" aria-hidden="true">'
             . '<label>' . $label . ' <input type="text" name="' . $this->trapName() . '" value="" tabindex="-1" autocomplete="off"></label>'
             . '</div>';
     }

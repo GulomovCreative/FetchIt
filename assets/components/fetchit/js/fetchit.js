@@ -885,11 +885,23 @@
 					"X-FetchIt-Action": this.config.action
 				}
 			});
+			this.hideTrap();
 			this.setMessageRoles();
 			this.captcha = createCaptcha(this.form, this.config.captcha);
 			this.prepareEvents();
 			FetchIt.forms.push(this.form);
 			FetchIt.instances.set(this.form, this);
+		}
+		/**
+		* A Content-Security-Policy may block the style attribute of the trap
+		* (FetchItGuard::fields()), but not the same style set by a script. Without
+		* it, styles of the site could show the trap, "hidden" or not.
+		*/
+		hideTrap() {
+			var _this$form$querySelec;
+			const trap = (_this$form$querySelec = this.form.querySelector("input[name^=\"fetchit_\"][tabindex=\"-1\"]")) === null || _this$form$querySelec === void 0 ? void 0 : _this$form$querySelec.closest("div[aria-hidden]");
+			const style = trap === null || trap === void 0 ? void 0 : trap.getAttribute("style");
+			if (trap && style) trap.style.cssText = style;
 		}
 		prepareEvents() {
 			const signal = this.listening.signal;
@@ -1407,8 +1419,8 @@
 		* The token in the form now.
 		*/
 		currentToken() {
-			var _this$form$querySelec;
-			return (_this$form$querySelec = this.form.querySelector(`input[name="${FetchIt.tokenField}"]`)) === null || _this$form$querySelec === void 0 ? void 0 : _this$form$querySelec.value;
+			var _this$form$querySelec2;
+			return (_this$form$querySelec2 = this.form.querySelector(`input[name="${FetchIt.tokenField}"]`)) === null || _this$form$querySelec2 === void 0 ? void 0 : _this$form$querySelec2.value;
 		}
 		/**
 		* The protection token is single-use: every answer brings the next one.

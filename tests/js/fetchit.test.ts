@@ -54,6 +54,19 @@ function mountForm() {
   return document.querySelector('form') as HTMLFormElement
 }
 
+/** Adds the trap to a form, its style blocked as by a Content-Security-Policy. */
+function addBlockedTrap(form: HTMLFormElement, style: string | null) {
+  form.insertAdjacentHTML('beforeend', '<div aria-hidden="true"><label>Leave empty <input type="text" name="fetchit_0a1b2c3d" tabindex="-1"></label></div>')
+  const trap = form.lastElementChild as HTMLElement
+  if (style !== null) {
+    trap.setAttribute('style', style)
+  }
+  // The browser keeps the attribute, but not the declarations.
+  const applied = { cssText: '' }
+  Object.defineProperty(trap, 'style', { value: applied })
+  return applied
+}
+
 function field(form: HTMLFormElement, name: string) {
   return form.elements.namedItem(name) as HTMLInputElement
 }
@@ -4057,5 +4070,26 @@ describe('a form with files', () => {
     FakeRequest.all[0].upload.onprogress!({ loaded: 1, total: 2 })
 
     expect(progress).not.toHaveBeenCalled()
+  })
+})
+
+describe('the trap under a Content-Security-Policy without inline styles', () => {
+  it('gets its blocked style from the script', () => {
+    const form = mountForm()
+    const applied = addBlockedTrap(form, 'position:absolute!important;left:-10000px!important')
+
+    new FetchIt(form, config())
+
+    expect(applied.cssText).toBe('position:absolute!important;left:-10000px!important')
+  })
+
+  it('does not stop the form when its style is gone', () => {
+    const form = mountForm()
+    const applied = addBlockedTrap(form, null)
+
+    new FetchIt(form, config())
+
+    expect(instance(form)).toBeDefined()
+    expect(applied.cssText).toBe('')
   })
 })

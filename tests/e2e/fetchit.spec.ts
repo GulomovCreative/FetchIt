@@ -367,6 +367,69 @@ test('sends the form under a Content-Security-Policy without inline scripts', as
   await expect.poll(() => handled(page)).toBe(1)
 })
 
+test.describe('the trap under a Content-Security-Policy without inline styles', () => {
+  /** Opens the form with the policy, its HTML changed by "change". */
+  async function openWithPolicy (page: Page, change = (html: string) => html) {
+    await page.route(url => url.pathname.endsWith('/index.php'), async route => {
+      const response = await route.fetch()
+      await route.fulfill({
+        response,
+        body: change(await response.text()),
+        headers: { ...response.headers(), 'content-security-policy': "script-src 'self'; style-src 'self'" },
+      })
+    })
+    await page.goto(`/index.php?id=${fixtures.custom}`)
+    // The policy is in force: a style attribute does nothing.
+    expect(await page.evaluate(() => {
+      const probe = document.createElement('div')
+      probe.setAttribute('style', 'position: fixed')
+      document.body.append(probe)
+      const { position } = getComputedStyle(probe)
+      probe.remove()
+      return position
+    })).toBe('static')
+    return page.locator('input[name^="fetchit_"][tabindex="-1"]')
+  }
+
+  test('stays off the page and the form is sent', async ({ page }) => {
+    const trap = await openWithPolicy(page)
+    await expect.poll(() => handled(page)).toBe(1)
+    // The styles of the site may show what "hidden" hides.
+    await page.evaluate(() => {
+      const sheet = new CSSStyleSheet()
+      sheet.replaceSync('form div { display: flex }')
+      document.adoptedStyleSheets = [sheet]
+    })
+
+    await expect(trap).toHaveCount(1)
+    await expect(trap).not.toBeInViewport()
+
+    await page.locator('input[name="email"]').fill('ann@example.com')
+    await page.getByRole('button', { name: 'Send' }).click()
+    await expect(page.locator('[data-success]')).toHaveText('Thanks, ann@example.com')
+  })
+
+  test('stays off a cached page with the markup of an older version', async ({ page }) => {
+    const trap = await openWithPolicy(page, html => html.replace('<div hidden style="display:block!important;', '<div style="'))
+    await expect.poll(() => handled(page)).toBe(1)
+
+    await expect(trap.locator('xpath=ancestor::*[@hidden]')).toHaveCount(0)
+    await expect(trap).toHaveCount(1)
+    await expect(trap).not.toBeInViewport()
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+
+    test('is not shown', async ({ page }) => {
+      const trap = await openWithPolicy(page)
+
+      await expect(trap).toHaveCount(1)
+      await expect(trap).toBeHidden()
+    })
+  })
+})
+
 /**
  * A visitor of a page as a full-page cache serves it: the HTML of one view,
  * token included, in a browser with no cookies of that view.
