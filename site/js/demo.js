@@ -34,7 +34,7 @@ document.querySelectorAll('[data-needs-js]').forEach(button => { button.disabled
 /* The light that follows the mouse */
 
 const mouse = matchMedia('(hover: hover) and (pointer: fine)')
-const surfaces = [...document.querySelectorAll('.card, .window')]
+const surfaces = [...document.querySelectorAll('.card')]
 let place
 let frame
 
@@ -64,28 +64,12 @@ addEventListener('scroll', follow, { passive: true })
 document.documentElement.addEventListener('pointerleave', darken)
 calm.addEventListener('change', darken)
 
-/* The tabs of the window */
+/* The header is dark over the hero, and takes the theme once the horizon has
+   gone under it. */
 
-const tabs = [...$('tabs').children]
-
-function openTab (tab) {
-  tabs.forEach(item => {
-    const open = item === tab
-    item.setAttribute('aria-selected', String(open))
-    item.tabIndex = open ? 0 : -1
-    $(item.getAttribute('aria-controls')).toggleAttribute('data-shown', open)
-  })
-  tab.focus()
-}
-
-$('tabs').addEventListener('click', ({ target }) => { if (target.closest('[role="tab"]')) openTab(target) })
-$('tabs').addEventListener('keydown', event => {
-  // Two tabs: either arrow leads to the other one.
-  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-    event.preventDefault()
-    openTab(tabs.find(tab => tab !== event.target))
-  }
-})
+new IntersectionObserver(([{ isIntersecting }]) => {
+  document.documentElement.toggleAttribute('data-past', !isIntersecting)
+}, { rootMargin: '-130px 0px 0px' }).observe(document.querySelector('.hero'))
 
 /* The blocks of code */
 
