@@ -412,7 +412,7 @@ $pages['installed'] = [
     'elements' => $snippet && $plugin
         && strpos($snippet->get('snippet'), 'FetchIt::pdoTools') !== false
         && strpos($plugin->get('plugincode'), 'FetchIt::service') !== false,
-    'widget' => is_file($widgetFile) && strpos(include $widgetFile, '<table') !== false,
+    'widget' => is_file($widgetFile) && strpos(include $widgetFile, 'class="fetchit-widget"') !== false,
 ];
 
 if ($modx->getObject(modx_class('modSnippet'), ['name' => 'pdoResources'])) {
