@@ -92,7 +92,28 @@ Both are off by default and help when spam gets through the main checks.
 
 **Proof of work.** `fetchit.protection.pow` sets the difficulty in bits. The browser looks for a number whose SHA-256 of `token:number` starts with that many zero bits and sends it with the form. Solving starts as soon as the visitor enters the form, so the solution is usually ready by the time they press the button, while every submission costs a bot processor time. 16 bits are about 65 thousand hashes, about a third of a second on a computer; every bit doubles the time.
 
-**Captcha.** Cloudflare Turnstile, Google reCAPTCHA v3 or Yandex SmartCaptcha, chosen with a setting, with the keys from the provider's dashboard. FetchIt adds the provider's script, gets its answer before sending and checks it on the server last among the checks, so bots without a token never reach the provider. When the provider is unavailable or does not accept the key, the form is refused with a message of its own and the cause is logged.
+**Captcha.** Cloudflare Turnstile, Google reCAPTCHA v3, Yandex SmartCaptcha or hCaptcha, chosen with a setting, with the keys from the provider's dashboard. FetchIt adds the provider's script, gets its answer before sending and checks it on the server last among the checks, so bots without a token never reach the provider. When the provider is unavailable or does not accept the key, the form is refused with a message of its own and the cause is logged.
+
+### Modals, pdoPage and page caches
+
+Forms that appear after the page has loaded (a modal over AJAX, pdoPage, mFilter2) are sent like any other. When the page itself has no forms yet, the `[[!FetchItScript]]` snippet adds the script.
+
+When the site serves pages from a full-page cache (nginx, a CDN), turn on `fetchit.page_cache`: the script gets a fresh token by itself on the first focus on the form. With several servers, the state of the protection can be kept in a shared database table: `fetchit.protection.store` = `db`.
+
+### Bad connections, files and redirects
+
+- `&timeout` and `&retries` send the form again after a dropped connection or a timeout. A retry carries the key of the submission, so it is not processed twice.
+- The size of the files is checked against the limits of PHP before sending, and the `fetchit:progress` event feeds a progress bar.
+- The `redirect` hook of FormIt works as usual, and a snippet of your own has `&redirectTo`.
+- `data-fetchit-state` on the form is enough for a spinner in CSS alone.
+
+### Accessibility and Content-Security-Policy
+
+After a submission with errors the focus goes to the first invalid field, and screen readers read its error together with the field. Forms also work under a strict Content-Security-Policy, without `'unsafe-inline'` for scripts.
+
+### A dashboard widget
+
+A widget for the dashboard of the manager shows what the protection did over the last 7 days: how many submissions were let through and refused, and why. The counters hold no addresses of visitors and nothing of the forms.
 
 ### It works without JavaScript too
 
@@ -108,7 +129,7 @@ Screen readers hear them from two hidden live regions: an error at once, a succe
 
 ### Events and TypeScript
 
-`fetchit:before`, `fetchit:after`, `fetchit:success`, `fetchit:error` and `fetchit:reset` are dispatched on `document`, with the form, its data and the answer of the server in `detail`. Any of them can be cancelled: add fields before sending, show a modal, send an event to analytics.
+`fetchit:before`, `fetchit:after`, `fetchit:success`, `fetchit:error` and `fetchit:reset` are dispatched on the form and bubble up to `document`, with the form, its data and the answer of the server in `detail`. Any of these can be cancelled. Use them to add fields before sending, show a modal, send an event to analytics.
 
 ```
 document.addEventListener('fetchit:success', ({ detail }) => {
@@ -118,6 +139,8 @@ document.addEventListener('fetchit:success', ({ detail }) => {
 
 The TypeScript types ship next to the script — `fetchit.d.ts` with the class, the instances of forms and the `detail` of every event. The script itself is type-checked against that same file, so the types and the code cannot drift apart.
 
+On the server there are MODX events: a plugin on `OnFetchItBeforeProcess` can refuse a submission by rules of your own, and a plugin on `OnFetchItAfterProcess` learns how the processing ended, for example to pass the submission to a CRM.
+
 ### No dependencies
 
 The script needs no jQuery or other libraries: the native Fetch API and `FormData` (`XMLHttpRequest` for forms with files). Minified it is 34 KB, about 11 KB over the network in gzip. It is loaded with `defer` and loads nothing else, except the script of the captcha provider when a captcha is on. A page can hold as many forms as you like, each with its own key and its own handler.
@@ -126,7 +149,7 @@ The script needs no jQuery or other libraries: the native Fetch API and `FormDat
 
 There used to be two: the 1.x line for MODX 2 and 3.x for MODX 3. FetchIt 4 installs over either of them, and the system settings and chunks stay as they are; the snippet calls on your pages need no changes. The API of the earlier versions works on both versions of MODX: `FetchIt::service($modx)`, the `FetchIt\FetchIt` class, the earlier names of the methods.
 
-What may affect your code: forms get the service fields of the protection, so a script of your own instead of the bundled one must send the token; the notifications no longer load Notyf; `fetchit:error` now fires on a failed request too. The full list is in the changelog and in the README on GitHub.
+What may affect your code: forms get the service fields of the protection, so a script of your own instead of the bundled one must send the token; the notifications no longer load Notyf; `fetchit:error` now fires on a failed request too. The full list is in the documentation, on the page Upgrading to FetchIt 4.
 
 ---
 
@@ -148,17 +171,19 @@ All settings are in the `fetchit` namespace.
 | `fetchit.frontend.input.invalid.class` | `is-invalid` | The class of an invalid field |
 | `fetchit.frontend.custom.invalid.class` | | The class for the `data-custom` elements of an invalid field |
 | `fetchit.frontend.default.notifier` | `No` | Show the answers as the built-in notifications |
+| `fetchit.page_cache` | `No` | A full-page cache serves the pages with forms |
 | `fetchit.protection` | `Yes` | Spam protection; turn it off only for debugging |
 | `fetchit.protection.secret` | random | The key that signs the tokens, generated at install |
 | `fetchit.protection.min_time` | `3` | The minimum fill time, seconds; 0 turns it off |
 | `fetchit.protection.token_ttl` | `86400` | How many seconds a page with a form stays valid |
 | `fetchit.protection.rate_limit` | `10` | Submissions of a form from one address within the window; 0 turns it off |
 | `fetchit.protection.rate_window` | `600` | The window of the limit, seconds |
+| `fetchit.protection.store` | `files` | Where the state of the protection is kept: `files` or `db`, a table shared by several servers |
 | `fetchit.protection.log` | `1` | The log of the protection: 0 nothing, 1 problems, 2 every refusal |
 | `fetchit.protection.proxies` | | Trusted proxies and CDNs: IPs or CIDR ranges separated by commas |
 | `fetchit.protection.ip_header` | `X-Forwarded-For` | The header with the visitor's address from a trusted proxy |
 | `fetchit.protection.pow` | `0` | The difficulty of the proof of work, bits; 0 turns it off, 24 at most |
-| `fetchit.captcha` | | `turnstile`, `recaptcha` or `smartcaptcha`; empty for none |
+| `fetchit.captcha` | | `turnstile`, `recaptcha`, `smartcaptcha` or `hcaptcha`; empty for none |
 | `fetchit.captcha.site_key` | | The site key from the provider's dashboard |
 | `fetchit.captcha.secret_key` | | The secret key of the provider |
 | `fetchit.captcha.min_score` | `0.5` | reCAPTCHA v3: the minimum score, from 0 to 1 |
