@@ -158,8 +158,9 @@ p { text-wrap: pretty; }
 .art text { font: 600 27px Onest, 'Onest Fallback', sans-serif; letter-spacing: -.02em; }
 .art .text-top { fill: #33404e; font-size: 19px; }
 @media (min-width: 56rem) {
-  /* The window without the header, and the header it lies under */
-  .hero { display: grid; align-items: center; min-height: calc(clamp(44rem, 100svh - 4.0625rem, 60rem) + 4.0625rem); }
+  /* The window without the header, and the header it lies under. The content
+     keeps to the top, the rest of the height goes to the light below. */
+  .hero { display: grid; align-items: start; padding-top: calc(4.0625rem + clamp(2.25rem, 10svh - 2.3rem, 5rem)); min-height: calc(clamp(44rem, 100svh - 4.0625rem, 60rem) + 4.0625rem); }
   .hero .wrap { grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr); gap: 1.5rem; }
   .art { width: min(100%, 32rem); margin-inline: auto 0; }
 }
