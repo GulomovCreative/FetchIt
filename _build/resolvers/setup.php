@@ -260,6 +260,10 @@ switch ($options[xPDOTransport::PACKAGE_ACTION]) {
                 $modx->log($level, $message);
             }
         }
+        $star = '<a href="https://github.com/GulomovCreative/FetchIt" target="_blank" rel="noopener">GitHub</a>';
+        $modx->log(modX::LOG_LEVEL_INFO, $modx->getOption('manager_language') === 'ru'
+            ? "Нравится FetchIt? Поставьте звезду на {$star}, это помогает проекту."
+            : "Like FetchIt? Give it a star on {$star}, it helps the project.");
         $success = true;
         break;
 
