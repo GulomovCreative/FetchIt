@@ -268,8 +268,8 @@ switch ($options[xPDOTransport::PACKAGE_ACTION]) {
             $modx->getOption('manager_language', null, $modx->getOption('cultureKey'))
         );
         $modx->log(modX::LOG_LEVEL_INFO, $language === 'ru'
-            ? "Нравится FetchIt? Поставьте звезду на {$star}, это помогает проекту."
-            : "Like FetchIt? Give it a star on {$star}, it helps the project.");
+            ? "Если FetchIt вам пригодился, поставьте ему звезду на {$star}. Заранее спасибо!"
+            : "If FetchIt is useful to you, give it a star on {$star}. Thanks in advance!");
         $success = true;
         break;
 
