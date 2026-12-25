@@ -80,6 +80,4 @@ MODX Revolution 2.8+ и 3.x, PHP 7.4+
 
 | # | Файл | Подпись |
 |---|------|---------|
-| 1 | `docs/images/notifier-readme-ru.png` | Встроенные уведомления FetchIt: ошибка и успешная отправка |
-| 2 | `docs/images/notifier-mobile-ru.png` | Уведомления на телефоне |
-| 3 | `docs/images/notifier-dark-ru.png` | Уведомления на тёмной странице |
+| 1 | `docs/images/extras-en.png` | Баннер, 1280×853: страница пакета обрезает картинки до 3:2 |

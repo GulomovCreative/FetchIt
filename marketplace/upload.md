@@ -42,11 +42,12 @@
 | Brief Description | раздел «Field: Description» из [`extras.en.md`](extras.en.md) |
 | Minimum Version Required | 2.8 |
 | Tags | forms, formit, ajax, fetch, spam protection, captcha, turnstile, recaptcha, smartcaptcha, hcaptcha, typescript, modx3, modx2 |
-| Screenshots | файлы из `docs/images/`, порядок в конце `extras.en.md` |
+| Screenshots | один баннер `docs/images/extras-en.png` |
 
 ## Скриншоты
 
-Все лежат в `docs/images/`, пересоздаются `npm run screenshots`.
+Все лежат в `docs/images/`, снимки уведомлений пересоздаются `npm run screenshots`. Баннер
+`extras-en.png` (1280×853) собран вручную из `site/images/social-en.png`.
 
 | Файл | Размер | Подпись |
 |------|--------|---------|
