@@ -193,7 +193,7 @@
           <li><button type="button" data-tool="alpine" aria-pressed="false" data-needs-js disabled><img src="images/tools/alpine.svg" alt="" width="24" height="24">Alpine</button></li>
           <li><button type="button" data-tool="vue" aria-pressed="false" data-needs-js disabled><img src="images/tools/vue.svg" alt="" width="24" height="24">Vue</button></li>
         </ul>
-        <p class="more"><a href="https://docs.modx.pro/en/components/fetchit/examples/scenarios/">and more</a></p>
+        <p class="more"><a class="away" href="https://docs.modx.pro/en/components/fetchit/examples/scenarios/">and more</a></p>
         <div class="code" id="examples">
           <div class="code-top"><span id="example-name">Event in Google Analytics</span><button class="copy" type="button" hidden><span>Copy</span><span data-for="copied">Copied</span><span data-for="failed">Failed</span></button></div>
           <pre tabindex="0" role="region" aria-label="Event in Google Analytics" data-for="google-analytics" data-shown><code><span class="tag">const</span> form = document.querySelector(<span class="str">'#callback'</span>)
@@ -238,11 +238,24 @@ Vue.createApp({ data: () <span class="tag">=&gt;</span> ({ sent: false }) }).mou
       </article>
 
       <article class="card cell cell-half" aria-labelledby="notices-title">
-        <h3 id="notices-title">Notifications out of the box</h3>
-        <p>Turn them on with one setting. Screen readers announce them, and CSS variables set the colours.</p>
-        <div class="toasts" aria-hidden="true">
-          <div class="toast toast-error"><span>Please check the form</span><svg viewBox="0 0 22 22"><path d="m6.5 6.5 9 9m0-9-9 9"/></svg></div>
-          <div class="toast"><span>Thank you! Your message is sent.</span><svg viewBox="0 0 22 22"><path d="m6.5 6.5 9 9m0-9-9 9"/></svg></div>
+        <h3 id="notices-title">Notifications: built in or&nbsp;your&nbsp;own</h3>
+        <p>One setting turns the built-in ones on. You can also connect your own or&nbsp;a&nbsp;ready-made library.</p>
+        <div class="notices">
+          <div class="toasts" aria-hidden="true">
+            <div class="toast toast-error"><span>Please check the form</span><svg viewBox="0 0 22 22"><path d="m6.5 6.5 9 9m0-9-9 9"/></svg></div>
+            <div class="toast"><span>Thank you! Your message is sent.</span><svg viewBox="0 0 22 22"><path d="m6.5 6.5 9 9m0-9-9 9"/></svg></div>
+          </div>
+          <p id="libraries">Examples for ready-made libraries</p>
+          <ul class="tags" aria-labelledby="libraries">
+            <li><a href="https://docs.modx.pro/en/components/fetchit/examples/notifications/alertifyjs">AlertifyJS</a></li>
+            <li><a href="https://docs.modx.pro/en/components/fetchit/examples/notifications/awesome-notifications">Awesome Notifications</a></li>
+            <li><a href="https://docs.modx.pro/en/components/fetchit/examples/notifications/jgrowl">jGrowl</a></li>
+            <li><a href="https://docs.modx.pro/en/components/fetchit/examples/notifications/notiflix-notify">Notiflix.Notify</a></li>
+            <li><a href="https://docs.modx.pro/en/components/fetchit/examples/notifications/notyf">Notyf</a></li>
+            <li><a href="https://docs.modx.pro/en/components/fetchit/examples/notifications/sweetalert2">SweetAlert2</a></li>
+            <li><a href="https://docs.modx.pro/en/components/fetchit/examples/notifications/toastifyjs">Toastify JS</a></li>
+            <li><a class="away" href="https://docs.modx.pro/en/components/fetchit/examples/notifications/">All&nbsp;examples</a></li>
+          </ul>
         </div>
       </article>
 
