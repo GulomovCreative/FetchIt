@@ -85,7 +85,7 @@
             <button type="button" data-sender="person" aria-pressed="true">Person</button>
             <button type="button" data-sender="blind" aria-pressed="false">No token</button>
             <button type="button" data-sender="flood" aria-pressed="false">Flood</button>
-            <button type="button" data-sender="greedy" aria-pressed="false">Trap</button>
+            <button type="button" data-sender="greedy" aria-pressed="false">Filled it all</button>
             <button type="button" data-sender="hasty" aria-pressed="false">Rush</button>
           </div>
           <div class="checks" id="checks" style="--stop: 4">
@@ -122,7 +122,7 @@
             <div><dt>1,000 bot submissions</dt><dd><i></i><span id="pow-bot">…</span></dd></div>
           </dl>
           <div class="pow-foot">
-            <small>Time × 1,000, on this device</small>
+            <small>On average, on this device</small>
             <button class="button button-plain button-small" type="button" id="pow-again" data-needs-js disabled>Solve again</button>
           </div>
         </div>
@@ -147,8 +147,8 @@
           <li><button type="button" data-tool="matomo" aria-pressed="false" data-needs-js disabled><img src="images/tools/matomo.svg" alt="" width="24" height="24">Matomo</button></li>
           <li><button type="button" data-tool="alpine" aria-pressed="false" data-needs-js disabled><img src="images/tools/alpine.svg" alt="" width="24" height="24">Alpine</button></li>
           <li><button type="button" data-tool="vue" aria-pressed="false" data-needs-js disabled><img src="images/tools/vue.svg" alt="" width="24" height="24">Vue</button></li>
-          <li class="more">and more</li>
         </ul>
+        <p class="more">and more</p>
         <div class="examples" id="examples">
           <pre tabindex="0" role="region" aria-label="Google Analytics" data-for="google-analytics" data-shown><code><span class="tag">const</span> form = document.querySelector(<span class="str">'#callback'</span>)
 form.addEventListener(<span class="str">'</span><mark>fetchit:success</mark><span class="str">'</span>, ({ detail }) <span class="tag">=&gt;</span> {

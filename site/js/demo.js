@@ -70,6 +70,8 @@ onView($('chain'), () => { $('chain').dataset.run = '' })
 
 /* Proof-of-work */
 
+const bits = 16
+
 const newToken = () => {
   const hex = (bytes) => Array.from(crypto.getRandomValues(new Uint8Array(bytes)), b => b.toString(16).padStart(2, '0')).join('')
   return `demo.${Math.floor(Date.now() / 1000)}.${hex(8)}.${hex(16)}`
@@ -95,14 +97,29 @@ window.MessageChannel = class extends MessageChannel {
   }
 }
 
+// All the tries on this page and their time: together they give the speed.
+let made = 0
+let spent = 0
+
+async function solveOne (token) {
+  // On a form that is not on the page.
+  const instance = new FetchIt(document.createElement('form'), { action: 'pow', actionUrl: location.href, assetsUrl: '', pageId: 1, pow: bits })
+  const start = performance.now()
+  const solution = await instance.solution(token)
+  const ms = performance.now() - start
+  instance.destroy()
+  const count = Number(solution) + 1
+  made += count
+  spent += ms
+  return { solution, ms, count }
+}
+
 async function solvePow () {
   const card = $('pow')
   $('pow-again').disabled = true
   card.dataset.state = 'busy'
   $('pow-state').textContent = texts.busy
   $('pow-one').textContent = $('pow-bot').textContent = '…'
-  // At 16 bits, on a form that is not on the page.
-  const instance = new FetchIt(document.createElement('form'), { action: 'pow', actionUrl: location.href, assetsUrl: '', pageId: 1, pow: 16 })
   const token = newToken()
   let solved = false
   const frame = async () => {
@@ -116,15 +133,21 @@ async function solvePow () {
   if (!calm.matches) {
     requestAnimationFrame(frame)
   }
-  const start = performance.now()
-  const solution = await instance.solution(token)
-  const ms = Math.max(1, Math.round(performance.now() - start))
+  const { solution, ms, count } = await solveOne(token)
   solved = true
-  instance.destroy()
+  // A lucky solution is too short to measure the speed by.
+  while (made < 20000) {
+    await solveOne(newToken())
+  }
   await showHash(`${token}:${solution}`)
-  $('pow-tries').textContent = format(Number(solution) + 1)
-  $('pow-one').textContent = format(ms, { style: 'unit', unit: 'millisecond' })
-  $('pow-bot').textContent = format(ms / 60, { style: 'unit', unit: 'minute', maximumFractionDigits: 1 })
+  $('pow-tries').textContent = format(count)
+  $('pow-one').textContent = format(Math.max(1, Math.round(ms)), { style: 'unit', unit: 'millisecond' })
+  // A try fits with a chance of 1 in 2 ** bits, so a form takes that many on
+  // average. Milliseconds for one form are seconds for 1000.
+  const seconds = spent / made * 2 ** bits
+  $('pow-bot').textContent = seconds < 60
+    ? format(Math.round(seconds), { style: 'unit', unit: 'second' })
+    : format(seconds / 60, { style: 'unit', unit: 'minute', maximumFractionDigits: 1 })
   $('pow-state').textContent = texts.done
   card.dataset.state = 'done'
   $('pow-again').disabled = false

@@ -58,13 +58,13 @@
 <main id="main">
   <section class="wrap hero" aria-labelledby="title">
     <div class="pitch">
-      <h1 id="title">Формы на&nbsp;MODX без перезагрузки и&nbsp;с&nbsp;защитой от&nbsp;спама</h1>
-      <p class="lead">Вёрстка и FormIt остаются прежними, а за отправку отвечает FetchIt.</p>
+      <h1 id="title">Формы на&nbsp;MODX без перезагрузки и&nbsp;с&nbsp;защитой&nbsp;от&nbsp;спама</h1>
+      <p class="lead">Вёрстка и&nbsp;FormIt остаются прежними, а&nbsp;за&nbsp;отправку отвечает FetchIt.</p>
       <p class="actions">
         <a class="button" href="#install">Установить</a>
         <a class="button button-plain" href="https://docs.modx.pro/components/fetchit/">Документация</a>
       </p>
-      <p class="small">Бесплатно для MODX 2.8 и MODX 3</p>
+      <p class="small">Бесплатно для&nbsp;MODX&nbsp;2.8 и&nbsp;MODX&nbsp;3</p>
     </div>
     <div class="signal" aria-hidden="true"><i></i></div>
   </section>
@@ -85,7 +85,7 @@
             <button type="button" data-sender="person" aria-pressed="true">Человек</button>
             <button type="button" data-sender="blind" aria-pressed="false">Без токена</button>
             <button type="button" data-sender="flood" aria-pressed="false">Флуд</button>
-            <button type="button" data-sender="greedy" aria-pressed="false">Ловушка</button>
+            <button type="button" data-sender="greedy" aria-pressed="false">Заполнил всё</button>
             <button type="button" data-sender="hasty" aria-pressed="false">Спешка</button>
           </div>
           <div class="checks" id="checks" style="--stop: 4">
@@ -122,7 +122,7 @@
             <div><dt>1000 отправок бота</dt><dd><i></i><span id="pow-bot">…</span></dd></div>
           </dl>
           <div class="pow-foot">
-            <small>Время × 1000, на&nbsp;этом устройстве</small>
+            <small>В&nbsp;среднем, на&nbsp;этом устройстве</small>
             <button class="button button-plain button-small" type="button" id="pow-again" data-needs-js disabled>Решить ещё раз</button>
           </div>
         </div>
@@ -147,8 +147,8 @@
           <li><button type="button" data-tool="matomo" aria-pressed="false" data-needs-js disabled><img src="../images/tools/matomo.svg" alt="" width="24" height="24">Matomo</button></li>
           <li><button type="button" data-tool="alpine" aria-pressed="false" data-needs-js disabled><img src="../images/tools/alpine.svg" alt="" width="24" height="24">Alpine</button></li>
           <li><button type="button" data-tool="vue" aria-pressed="false" data-needs-js disabled><img src="../images/tools/vue.svg" alt="" width="24" height="24">Vue</button></li>
-          <li class="more">и многое другое</li>
         </ul>
+        <p class="more">и&nbsp;многое другое</p>
         <div class="examples" id="examples">
           <pre tabindex="0" role="region" aria-label="Google Analytics" data-for="google-analytics"><code><span class="tag">const</span> form = document.querySelector(<span class="str">'#callback'</span>)
 form.addEventListener(<span class="str">'</span><mark>fetchit:success</mark><span class="str">'</span>, ({ detail }) <span class="tag">=&gt;</span> {
@@ -216,13 +216,13 @@ Vue.createApp({ data: () <span class="tag">=&gt;</span> ({ sent: false }) }).mou
   <section class="wrap" id="install" aria-labelledby="install-title">
     <div class="head">
       <h2 id="install-title">Установка в три шага</h2>
-      <p>Если вы работали с FormIt, остальное вам знакомо.
-        Пакет можно поставить поверх FetchIt 1 или 3 (<a href="https://github.com/GulomovCreative/FetchIt/blob/master/README.ru.md#переход-на-fetchit-4">что проверить</a>).</p>
+      <p>Если вы&nbsp;работали с&nbsp;FormIt, остальное вам знакомо.
+        Пакет можно поставить поверх FetchIt&nbsp;1&nbsp;или&nbsp;3 (<a href="https://github.com/GulomovCreative/FetchIt/blob/master/README.ru.md#переход-на-fetchit-4">что&nbsp;проверить</a>).</p>
     </div>
     <ol class="steps">
       <li>
         <h3>Установите пакет</h3>
-        <p>Это делается в Менеджере пакетов MODX. Если FormIt ещё нет, он установится вместе с&nbsp;FetchIt.</p>
+        <p>Это делается в&nbsp;Менеджере пакетов MODX. Если FormIt ещё&nbsp;нет, он&nbsp;установится вместе с&nbsp;FetchIt.</p>
         <div class="stores">
           <a href="https://modstore.pro/packages/utilities/fetchit"><img src="../images/stores/modstore.png" alt="" width="32" height="32"><b>modstore.pro</b><span>Маркетплейс</span></a>
           <a href="https://extras.modx.com/package/fetchit"><img src="../images/stores/modx.svg" alt="" width="32" height="32"><b>MODX Extras</b><span>Официальный репозиторий</span></a>
@@ -230,7 +230,7 @@ Vue.createApp({ data: () <span class="tag">=&gt;</span> ({ sent: false }) }).mou
       </li>
       <li>
         <h3>Разметьте форму</h3>
-        <p>Это чанк с вашим HTML. Нового в нём только место для ошибки.</p>
+        <p>Это чанк с&nbsp;вашим HTML. Нового в&nbsp;нём только место&nbsp;для&nbsp;ошибки.</p>
         <pre tabindex="0" role="region" aria-label="Чанк формы"><code><span class="dim">&lt;</span><span class="tag">form</span> <span class="attr">action</span>=<span class="str">"</span><span class="dim">[[</span><span class="sign">~</span><span class="dim">[[</span><span class="sign">*</span>id<span class="dim">]]]]</span><span class="str">"</span> <span class="attr">method</span>=<span class="str">"post"</span><span class="dim">&gt;</span>
   <span class="dim">&lt;</span><span class="tag">label</span><span class="dim">&gt;</span>Email
     <span class="dim">&lt;</span><span class="tag">input</span> <span class="attr">type</span>=<span class="str">"email"</span> <span class="attr">name</span>=<span class="str">"email"</span><span class="dim">&gt;</span>
@@ -241,7 +241,7 @@ Vue.createApp({ data: () <span class="tag">=&gt;</span> ({ sent: false }) }).mou
       </li>
       <li>
         <h3>Вызовите сниппет</h3>
-        <p>Параметры FormIt работают здесь как обычно.</p>
+        <p>Параметры FormIt работают здесь как&nbsp;обычно.</p>
         <pre tabindex="0" role="region" aria-label="Вызов сниппета"><code><span class="dim">[[</span><span class="sign">!</span><mark>FetchIt</mark><span class="dim">?</span>
   <span class="tag">&amp;form</span>=<span class="str">`myForm.tpl`</span>
   <span class="tag">&amp;hooks</span>=<span class="str">`email`</span>
