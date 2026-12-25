@@ -35,7 +35,20 @@ Both are off by default and help when spam gets through the main checks.
 
 <strong>Proof of work.</strong> <kbd>fetchit.protection.pow</kbd> sets the difficulty in bits. The browser looks for a number whose SHA-256 of <kbd>token:number</kbd> starts with that many zero bits and sends it with the form. Solving starts as soon as the visitor enters the form, so the solution is usually ready by the time they press the button, while every submission costs a bot processor time. 16 bits are about 65 thousand hashes, about a third of a second on a computer; every bit doubles the time.
 
-<strong>Captcha.</strong> Cloudflare Turnstile, Google reCAPTCHA v3 or Yandex SmartCaptcha, chosen with a setting, with the keys from the provider&#x27;s dashboard. FetchIt adds the provider&#x27;s script, gets its answer before sending and checks it on the server last among the checks, so bots without a token never reach the provider. When the provider is unavailable or does not accept the key, the form is refused with a message of its own and the cause is logged.
+<strong>Captcha.</strong> Cloudflare Turnstile, Google reCAPTCHA v3, Yandex SmartCaptcha or hCaptcha, chosen with a setting, with the keys from the provider&#x27;s dashboard. FetchIt adds the provider&#x27;s script, gets its answer before sending and checks it on the server last among the checks, so bots without a token never reach the provider. When the provider is unavailable or does not accept the key, the form is refused with a message of its own and the cause is logged.
+
+<h3>Modals, pdoPage and page caches</h3>
+Forms that appear after the page has loaded (a modal over AJAX, pdoPage, mFilter2) are sent like any other. When the page itself has no forms yet, the <kbd>[[!FetchItScript]]</kbd> snippet adds the script.
+
+When the site serves pages from a full-page cache (nginx, a CDN), turn on <kbd>fetchit.page_cache</kbd>: the script gets a fresh token by itself on the first focus on the form. With several servers, the state of the protection can be kept in a shared database table: <kbd>fetchit.protection.store</kbd> = <kbd>db</kbd>.
+
+<h3>Bad connections, files and redirects</h3>
+<ul><li><kbd>&amp;timeout</kbd> and <kbd>&amp;retries</kbd> send the form again after a dropped connection or a timeout. A retry carries the key of the submission, so it is not processed twice.</li><li>The size of the files is checked against the limits of PHP before sending, and the <kbd>fetchit:progress</kbd> event feeds a progress bar.</li><li>The <kbd>redirect</kbd> hook of FormIt works as usual, and a snippet of your own has <kbd>&amp;redirectTo</kbd>.</li><li><kbd>data-fetchit-state</kbd> on the form is enough for a spinner in CSS alone.</li></ul>
+<h3>Accessibility and Content-Security-Policy</h3>
+After a submission with errors the focus goes to the first invalid field, and screen readers read its error together with the field. Forms also work under a strict Content-Security-Policy, without <kbd>&#x27;unsafe-inline&#x27;</kbd> for scripts.
+
+<h3>A dashboard widget</h3>
+A widget for the dashboard of the manager shows what the protection did over the last 7 days: how many submissions were let through and refused, and why. The counters hold no addresses of visitors and nothing of the forms.
 
 <h3>It works without JavaScript too</h3>
 With FormIt the form is sent the usual way, and the messages and the values entered come back through its placeholders. The protection works here as well. The exceptions are the proof of work and the captcha: those need JavaScript.
@@ -48,12 +61,14 @@ With <kbd>fetchit.frontend.default.notifier</kbd> the answers of the server are 
 Screen readers hear them from two hidden live regions: an error at once, a success when the reader is idle. A notification closes with its button or by itself after six seconds, and the countdown stops while the pointer or the focus is on it. The colours are CSS variables, by default the pastel shades of Tailwind CSS 4 with a text contrast of about 6.5:1. When the site shows messages its own way, <kbd>FetchIt.Message</kbd> takes any library: Bootstrap, SweetAlert2, anything.
 
 <h3>Events and TypeScript</h3>
-<kbd>fetchit:before</kbd>, <kbd>fetchit:after</kbd>, <kbd>fetchit:success</kbd>, <kbd>fetchit:error</kbd> and <kbd>fetchit:reset</kbd> are dispatched on <kbd>document</kbd>, with the form, its data and the answer of the server in <kbd>detail</kbd>. Any of them can be cancelled: add fields before sending, show a modal, send an event to analytics.
+<kbd>fetchit:before</kbd>, <kbd>fetchit:after</kbd>, <kbd>fetchit:success</kbd>, <kbd>fetchit:error</kbd> and <kbd>fetchit:reset</kbd> are dispatched on the form and bubble up to <kbd>document</kbd>, with the form, its data and the answer of the server in <kbd>detail</kbd>. Any of these can be cancelled. Use them to add fields before sending, show a modal, send an event to analytics.
 
 <pre class="notranslate">document.addEventListener(&#x27;fetchit:success&#x27;, ({ detail }) =&gt; {
   gtag(&#x27;event&#x27;, &#x27;form_submit&#x27;, { form_id: detail.form.id })
 })</pre>
 The TypeScript types ship next to the script — <kbd>fetchit.d.ts</kbd> with the class, the instances of forms and the <kbd>detail</kbd> of every event. The script itself is type-checked against that same file, so the types and the code cannot drift apart.
+
+On the server there are MODX events: a plugin on <kbd>OnFetchItBeforeProcess</kbd> can refuse a submission by rules of your own, and a plugin on <kbd>OnFetchItAfterProcess</kbd> learns how the processing ended, for example to pass the submission to a CRM.
 
 <h3>No dependencies</h3>
 The script needs no jQuery or other libraries: the native Fetch API and <kbd>FormData</kbd> (<kbd>XMLHttpRequest</kbd> for forms with files). Minified it is 34 KB, about 11 KB over the network in gzip. It is loaded with <kbd>defer</kbd> and loads nothing else, except the script of the captcha provider when a captcha is on. A page can hold as many forms as you like, each with its own key and its own handler.
@@ -61,4 +76,4 @@ The script needs no jQuery or other libraries: the native Fetch API and <kbd>For
 <h3>One package for MODX 2.8 and MODX 3</h3>
 There used to be two: the 1.x line for MODX 2 and 3.x for MODX 3. FetchIt 4 installs over either of them, and the system settings and chunks stay as they are; the snippet calls on your pages need no changes. The API of the earlier versions works on both versions of MODX: <kbd>FetchIt::service($modx)</kbd>, the <kbd>FetchIt\FetchIt</kbd> class, the earlier names of the methods.
 
-What may affect your code: forms get the service fields of the protection, so a script of your own instead of the bundled one must send the token; the notifications no longer load Notyf; <kbd>fetchit:error</kbd> now fires on a failed request too. The full list is in the changelog and in the README on GitHub.
+What may affect your code: forms get the service fields of the protection, so a script of your own instead of the bundled one must send the token; the notifications no longer load Notyf; <kbd>fetchit:error</kbd> now fires on a failed request too. The full list is in the documentation, on the page Upgrading to FetchIt 4.
