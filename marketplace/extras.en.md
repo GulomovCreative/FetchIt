@@ -43,19 +43,37 @@ MODX Revolution 2.8+ and 3.x, PHP 7.4+
 
 > No inline code here: the styles of the site draw backticks around it.
 
-**Your visitors never leave the page.** They press Send, and the errors or the thank-you message appear right in the form. No reload, no jQuery, no lost input.
+A simple, handy component for AJAX forms on MODX, with spam protection out of the box.
 
-### Why FetchIt
+It works with FormIt or with a snippet of your own. No jQuery needed, any markup will do, and chunks can use Fenom.
 
-- **Works with the FormIt you know.** Your hooks, validation and emails stay as they are.
-- **Stops spam from the first minute.** Protection is on right after the install, with nothing to set up. Need more? Add Turnstile, reCAPTCHA, hCaptcha or SmartCaptcha.
-- **Keeps your design.** Any markup, any CSS framework. The form stays an ordinary chunk.
-- **Works where forms usually break.** Modals, AJAX-loaded blocks, cached pages, bad connections.
-- **Welcomes everyone.** Screen readers announce the errors, and FormIt forms work even without JavaScript.
+### Spam protection
 
-One free package for MODX 2.8 and MODX 3. Install it and send your first form in a few minutes.
+It is on right after the install. If you need more, there is a captcha in the settings: Turnstile, reCAPTCHA v3, SmartCaptcha or hCaptcha. A dashboard widget shows how much spam was refused over the week.
 
-[Try the live demo](https://gulomovcreative.github.io/FetchIt/) or [read the documentation](https://docs.modx.pro/en/components/fetchit/)
+### JS API
+
+Every step of a submission has an event. Use them to close a modal, send a goal to analytics, add data of your own or cancel the submission. You can extend the main class, and TypeScript types ship next to the script.
+
+### Notifications
+
+The built-in ones are turned on with one setting. If the site already has its own, such as SweetAlert2 or Bootstrap toasts, they are easy to plug in.
+
+### Modals, pdoPage and caches
+
+Forms loaded over AJAX work without extra code. Sites behind an nginx cache or a CDN have a setting for that.
+
+### Files
+
+The size is checked before sending, and an event feeds a progress bar.
+
+### MODX plugins
+
+One event lets you add a check of your own, another is handy for passing a submission to a CRM.
+
+One package for MODX 2.8 and MODX 3, installs over the older versions.
+
+[Demo](https://gulomovcreative.github.io/FetchIt/) and [documentation](https://docs.modx.pro/en/components/fetchit/)
 
 ## Field: Requirements
 
