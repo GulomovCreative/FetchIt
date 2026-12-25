@@ -141,8 +141,6 @@
           <li style="--i: 4"><code>reset</code>очистка формы</li>
         </ol>
         <ul class="tools" id="tools">
-          <li><button type="button" data-tool="cancel" aria-pressed="false" data-needs-js disabled><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.75 5.75 12.5 12.5"/></svg>Отмена отправки</button></li>
-          <li><button type="button" data-tool="messages" aria-pressed="false" data-needs-js disabled><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M8 9h8M8 12.5h5"/></svg>Свои уведомления</button></li>
           <li><button type="button" data-tool="google-analytics" aria-pressed="false" data-needs-js disabled><img src="../images/tools/google-analytics.svg" alt="" width="24" height="24">Google Analytics</button></li>
           <li><button type="button" data-tool="yandex-metrica" aria-pressed="true" data-needs-js disabled><img src="../images/tools/yandex-metrica.svg" alt="" width="24" height="24">Яндекс Метрика</button></li>
           <li><button type="button" data-tool="google-tag-manager" aria-pressed="false" data-needs-js disabled><img src="../images/tools/google-tag-manager.svg" alt="" width="24" height="24">Google Tag Manager</button></li>
@@ -152,18 +150,6 @@
           <li class="more">и многое другое</li>
         </ul>
         <div class="examples" id="examples">
-          <pre tabindex="0" role="region" aria-label="Отмена отправки" data-for="cancel"><code><span class="tag">const</span> form = document.querySelector(<span class="str">'#callback'</span>)
-form.addEventListener(<span class="str">'</span><mark>fetchit:before</mark><span class="str">'</span>, event <span class="tag">=&gt;</span> {
-  <span class="tag">if</span> (!confirm(<span class="str">'Отправить форму?'</span>)) {
-    event.preventDefault()
-  }
-})</code></pre>
-          <pre tabindex="0" role="region" aria-label="Свои уведомления" data-for="messages"><code>document.addEventListener(<span class="str">'DOMContentLoaded'</span>, () <span class="tag">=&gt;</span> {
-  <mark>FetchIt.Message</mark> = {
-    success: message <span class="tag">=&gt;</span> alert(message),
-    error: message <span class="tag">=&gt;</span> alert(message),
-  }
-})</code></pre>
           <pre tabindex="0" role="region" aria-label="Google Analytics" data-for="google-analytics"><code><span class="tag">const</span> form = document.querySelector(<span class="str">'#callback'</span>)
 form.addEventListener(<span class="str">'</span><mark>fetchit:success</mark><span class="str">'</span>, ({ detail }) <span class="tag">=&gt;</span> {
   gtag(<span class="str">'event'</span>, <span class="str">'form_submit'</span>, {
