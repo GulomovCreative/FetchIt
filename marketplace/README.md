@@ -52,7 +52,7 @@ extras.modx.com принимает обычный текст с абзацами
 
 ## Обновление текстов
 
-Источники: [`README.md`](../README.md), история изменений
+Источники: история изменений
 [`core/components/fetchit/docs/changelog.txt`](../core/components/fetchit/docs/changelog.txt)
 и документация на docs.modx.pro. При изменении возможностей правятся все четыре файла сразу
 — и RU, и EN, и обе площадки.
