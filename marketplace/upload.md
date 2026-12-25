@@ -13,18 +13,19 @@
 
 ## modstore.pro
 
-Сначала новая версия, потом карточка. История изменений: раздел `4.1.0` из
+Версия 4.1.0-pl и обе карточки опубликованы 26.12.2026, версии до 4.1.0 отключены. Для следующего
+выпуска порядок такой: сначала новая версия, потом карточка. История изменений: раздел `4.1.0` из
 `CHANGELOG.ru.md` и `core/components/fetchit/docs/changelog.txt`.
 
 Тексты карточки: [`modstore.ru.md`](modstore.ru.md) и [`modstore.en.md`](modstore.en.md).
 
-| Поле формы | Что вставить | Что там сейчас (26.12.2026) |
+| Поле формы | Что вставить | Что было до 26.12.2026 |
 |------------|--------------|----------------|
 | Краткое описание | Формы без перезагрузки страницы, с защитой от спама из коробки. | «Легковесный компонент для обработки и отправки форм с помощью Fetch API» |
 | Описание | целиком файл [`modstore.ru.description.html`](modstore.ru.description.html) | описание 4.0.0 |
 | Описание (In English) | целиком файл [`modstore.en.description.html`](modstore.en.description.html) | описание 4.0.0 |
 | Теги | formit, AjaxForm, формы, fetch, ajax, e-mail, защита от спама, капча, Turnstile, reCAPTCHA, SmartCaptcha, hCaptcha, MODX 3, TypeScript, бесплатный | formit, AjaxForm, формы, e-mail |
-| Логотип | `.github/logo/modstore@2x.png`, 640×480 | сверить |
+| Логотип | `.github/logo/modstore@2x.png`, 640×480 | он же, менять не нужно |
 | Документация | https://docs.modx.pro/components/fetchit/ | она же |
 | GitHub | https://github.com/GulomovCreative/FetchIt | он же |
 
@@ -32,7 +33,7 @@
 
 ## extras.modx.com
 
-Версия 4.0.0-pl одобрена, каталог отдаёт её установщику. Для 4.1.0 нужен «New Release»,
+Версия 4.1.0-pl и карточка загружены 26.12.2026. Для следующей версии нужен «New Release»,
 карточка правится отдельно. Текст: [`extras.en.md`](extras.en.md), русский вариант рядом.
 
 | Поле формы | Что вставить |

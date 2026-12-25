@@ -27,7 +27,7 @@ Utilities (`utilities`)
 
 ## Field: Tags
 
-formit, AjaxForm, forms, fetch, ajax, e-mail, spam protection, captcha, Turnstile, reCAPTCHA, SmartCaptcha, MODX 3, TypeScript, free
+formit, AjaxForm, forms, fetch, ajax, e-mail, spam protection, captcha, Turnstile, reCAPTCHA, SmartCaptcha, hCaptcha, MODX 3, TypeScript, free
 
 ## Field: Price
 
