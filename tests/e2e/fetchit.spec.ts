@@ -101,6 +101,8 @@ test.describe('spam protection', () => {
 
     await expect(trap).toHaveCount(1)
     await expect(trap).not.toBeInViewport()
+    // Rendered, off the page: bots may skip a field with display: none.
+    await expect(trap).toBeVisible()
     // aria-hidden keeps it from screen readers too.
     await expect(page.getByRole('textbox', { name: 'Leave this field empty' })).toHaveCount(0)
   })

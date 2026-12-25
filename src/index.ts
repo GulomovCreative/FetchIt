@@ -273,8 +273,9 @@ class FetchIt implements FetchItInstance {
 
   /**
    * A Content-Security-Policy may block the style attribute of the trap
-   * (FetchItGuard::fields()), but not the same style set by a script. Without
-   * it, styles of the site could show the trap, "hidden" or not.
+   * (FetchItGuard::fields()), but not the same style set by a script. The
+   * style is needed next to "hidden": styles of the site may override
+   * "hidden", and pages cached by an older version do not have it.
    */
   hideTrap () {
     const trap = this.form.querySelector('input[name^="fetchit_"][tabindex="-1"]')?.closest<HTMLElement>('div[aria-hidden]');
