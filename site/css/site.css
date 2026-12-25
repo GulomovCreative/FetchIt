@@ -102,25 +102,29 @@ p { text-wrap: pretty; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 2.25rem; }
 .pitch .small { margin-top: 1.25rem; }
 
-/* The call on the left, the events it brings on the right, and the trace along
-   the top edge. The lower edge fades out. */
-.panel { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 1rem 4rem; max-width: 60rem; margin: clamp(2.75rem, 5vw, 4rem) auto 0; padding: 2.75rem 3rem 6rem; border-radius: var(--large); text-align: left; isolation: isolate; border: 0; background: none; }
-/* Apart from the panel: a mask on it would cut the marks of the trace */
-.panel::before { content: ''; position: absolute; z-index: -1; inset: 0; border: 1px solid var(--line); border-radius: inherit; background: #0d1117; -webkit-mask: var(--fade); mask: var(--fade); --fade: linear-gradient(#000 calc(100% - 6rem), rgb(0 0 0 / .74) calc(100% - 4rem), rgb(0 0 0 / .26) calc(100% - 1.75rem), transparent); }
+/* The call on the left, the events it brings on the right. The trace runs along
+   the top edge, from the start of the call to the end of the events. */
+.panel { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 1rem 3rem; max-width: 46rem; margin: clamp(2.75rem, 5vw, 4rem) auto 0; padding: 2.25rem 2.5rem 2rem; border-radius: var(--large); text-align: left; }
 .panel pre { padding: 0; font-size: .9375rem; line-height: 1.9; }
 .panel pre .attr { color: var(--ink); }
-.panel .trace { position: absolute; top: -.25rem; left: 3rem; right: 1rem; --pace: .35s; --wait: .4s; }
+.panel .trace { position: absolute; top: calc(-.3125rem - .5px); left: 2.5rem; right: 2.5rem; grid-template-columns: repeat(4, 1fr) .625rem; --pace: .35s; --wait: .4s; }
+.panel .trace li:last-child::before, .panel .trace li:last-child::after { content: none; }
 .panel .trace code { display: none; }
 .log { font: .9375rem/1.9 var(--mono); }
 .log span { opacity: .6; }
 .log li { animation: lit .2s calc(.4s + var(--i) * .35s) backwards; }
 @keyframes lit { from { color: #3b4450; } }
 @media (max-width: 48rem) {
-  .panel { grid-template-columns: minmax(0, 1fr); padding: 3.5rem 1.25rem 5rem; }
+  .panel { grid-template-columns: minmax(0, 1fr); padding: 3.25rem 1.25rem 1.25rem; }
   .panel pre { font-size: .8125rem; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent); mask: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent); }
   .panel pre code { display: inline-block; padding-right: 2.5rem; }
-  .panel .trace { left: 1.25rem; right: .5rem; }
-  .panel .trace code { display: block; color: var(--muted); font-size: .8125rem; letter-spacing: -.05em; }
+  .panel .trace { left: 1.25rem; right: 1.25rem; }
+  .panel .trace code { display: block; color: var(--muted); font-size: .8125rem; letter-spacing: -.04em; }
+  /* From the left edge to the right one, the labels keep clear of each other */
+  .panel .trace li code { width: max-content; transform: translateX(calc(.3125rem - var(--back, 50%))); }
+  .panel .trace li:first-child code { transform: none; }
+  .panel .trace li:nth-child(2) { --back: 30%; }
+  .panel .trace li:last-child code { transform: translateX(calc(.625rem - 100%)); }
   .log { display: none; }
 }
 
