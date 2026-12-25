@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FetchIt: MODX forms without page reloads</title>
   <meta name="description" content="FetchIt sends MODX forms without a page reload. It has spam protection, notifications and a JavaScript API, costs nothing and works with MODX 2.8 and MODX 3. You can try it live on this page.">
-  <meta name="theme-color" content="#fcfcfd" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0a0b0d" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="https://gulomovcreative.github.io/FetchIt/">
   <link rel="alternate" hreflang="en" href="https://gulomovcreative.github.io/FetchIt/">
@@ -66,13 +66,33 @@
       </p>
       <p class="small">Free for MODX 2.8 and MODX 3</p>
     </div>
-    <div class="signal" aria-hidden="true"><i></i></div>
+    <div class="panel">
+      <ol class="trace" aria-hidden="true">
+        <li style="--i: 0"><i></i><code>before</code></li>
+        <li style="--i: 1"><i></i><code>progress</code></li>
+        <li style="--i: 2"><i></i><code>after</code></li>
+        <li style="--i: 3"><i></i><code>success</code></li>
+        <li style="--i: 4"><i></i><code>reset</code></li>
+      </ol>
+      <pre tabindex="0" role="region" aria-label="The FetchIt snippet call with FormIt properties"><code><span class="dim">[[!</span><mark>FetchIt</mark><span class="dim">?</span>
+  <span class="attr">&amp;form</span>=<span class="str">`callback.tpl`</span>
+  <span class="dim">&amp;hooks=`email` &amp;emailTo=`sales@example.com`</span>
+  <span class="dim">&amp;validate=`name:required,phone:required`</span>
+<span class="dim">]]</span></code></pre>
+      <ol class="log" aria-hidden="true">
+        <li style="--i: 0"><span>fetchit:</span>before</li>
+        <li style="--i: 1"><span>fetchit:</span>progress</li>
+        <li style="--i: 2"><span>fetchit:</span>after</li>
+        <li style="--i: 3"><span>fetchit:</span>success</li>
+        <li style="--i: 4"><span>fetchit:</span>reset</li>
+      </ol>
+    </div>
   </section>
 
   <section class="wrap" id="features" aria-labelledby="features-title">
     <div class="head">
-      <h2 id="features-title">What FetchIt does</h2>
-      <p>Try the spam checks and proof-of-work right here, and switch between code examples for the JavaScript API. The page stands in for the server.</p>
+      <h2 id="features-title">Everything your form needs after&nbsp;“Send”</h2>
+      <p>Spam checks, notifications, a&nbsp;captcha and events for your own scripts.</p>
       <noscript><p>These demos need JavaScript. On your site, FormIt forms work without it.</p></noscript>
     </div>
 
@@ -106,6 +126,7 @@
             </div>
           </div>
         </div>
+        <p class="note">This is a demo. The page stands in for the server.</p>
       </article>
 
       <article class="card cell" aria-labelledby="pow-title">
@@ -133,12 +154,12 @@
           <h3 id="api-title">JavaScript API</h3>
           <p>Events at every step of a submission, your own notifications and classes, and TypeScript types in the package.</p>
         </div>
-        <ol class="chain" id="chain">
-          <li style="--i: 0"><code>before</code>before sending</li>
-          <li style="--i: 1"><code>progress</code>file upload</li>
-          <li style="--i: 2"><code>after</code>response is in</li>
-          <li style="--i: 3"><code>success</code>or <code>error</code></li>
-          <li style="--i: 4"><code>reset</code>form clears</li>
+        <ol class="trace chain" id="chain">
+          <li style="--i: 0"><i aria-hidden="true"></i><code>before</code>before sending</li>
+          <li style="--i: 1"><i aria-hidden="true"></i><code>progress</code>file upload</li>
+          <li style="--i: 2"><i aria-hidden="true"></i><code>after</code>response is in</li>
+          <li style="--i: 3"><i aria-hidden="true"></i><code>success</code>or <code>error</code></li>
+          <li style="--i: 4"><i aria-hidden="true"></i><code>reset</code>form clears</li>
         </ol>
         <ul class="tools" id="tools">
           <li><button type="button" data-tool="google-analytics" aria-pressed="true" data-needs-js disabled><img src="images/tools/google-analytics.svg" alt="" width="24" height="24">Google Analytics</button></li>
@@ -149,39 +170,40 @@
           <li><button type="button" data-tool="vue" aria-pressed="false" data-needs-js disabled><img src="images/tools/vue.svg" alt="" width="24" height="24">Vue</button></li>
         </ul>
         <p class="more">and more</p>
-        <div class="examples" id="examples">
-          <pre tabindex="0" role="region" aria-label="Google Analytics" data-for="google-analytics" data-shown><code><span class="tag">const</span> form = document.querySelector(<span class="str">'#callback'</span>)
+        <div class="code" id="examples">
+          <div class="code-top"><span id="example-name">Event in Google Analytics</span><button class="copy" type="button" hidden>Copy</button></div>
+          <pre tabindex="0" role="region" aria-label="Event in Google Analytics" data-for="google-analytics" data-shown><code><span class="tag">const</span> form = document.querySelector(<span class="str">'#callback'</span>)
 form.addEventListener(<span class="str">'</span><mark>fetchit:success</mark><span class="str">'</span>, ({ detail }) <span class="tag">=&gt;</span> {
   gtag(<span class="str">'event'</span>, <span class="str">'form_submit'</span>, {
     form_id: detail.form.id,
   })
 })</code></pre>
-          <pre tabindex="0" role="region" aria-label="Yandex Metrica" data-for="yandex-metrica"><code><span class="tag">const</span> form = document.querySelector(<span class="str">'#callback'</span>)
+          <pre tabindex="0" role="region" aria-label="Goal in Yandex Metrica" data-for="yandex-metrica"><code><span class="tag">const</span> form = document.querySelector(<span class="str">'#callback'</span>)
 form.addEventListener(<span class="str">'</span><mark>fetchit:success</mark><span class="str">'</span>, ({ detail }) <span class="tag">=&gt;</span> {
   ym(12345678, <span class="str">'reachGoal'</span>, <span class="str">'form_submit'</span>, {
     form_id: detail.form.id,
   })
 })</code></pre>
-          <pre tabindex="0" role="region" aria-label="Google Tag Manager" data-for="google-tag-manager"><code><span class="tag">const</span> form = document.querySelector(<span class="str">'#callback'</span>)
+          <pre tabindex="0" role="region" aria-label="Event in dataLayer" data-for="google-tag-manager"><code><span class="tag">const</span> form = document.querySelector(<span class="str">'#callback'</span>)
 form.addEventListener(<span class="str">'</span><mark>fetchit:success</mark><span class="str">'</span>, ({ detail }) <span class="tag">=&gt;</span> {
   dataLayer.push({
     event: <span class="str">'form_submit'</span>,
     form_id: detail.form.id,
   })
 })</code></pre>
-          <pre tabindex="0" role="region" aria-label="Matomo" data-for="matomo"><code><span class="tag">const</span> form = document.querySelector(<span class="str">'#callback'</span>)
+          <pre tabindex="0" role="region" aria-label="Event in Matomo" data-for="matomo"><code><span class="tag">const</span> form = document.querySelector(<span class="str">'#callback'</span>)
 form.addEventListener(<span class="str">'</span><mark>fetchit:success</mark><span class="str">'</span>, ({ detail }) <span class="tag">=&gt;</span> {
   _paq.push([
     <span class="str">'trackEvent'</span>, <span class="str">'Forms'</span>, <span class="str">'Submit'</span>, detail.form.id,
   ])
 })</code></pre>
-          <pre tabindex="0" role="region" aria-label="Alpine" data-for="alpine"><code><span class="dim">&lt;</span><span class="tag">div</span> <span class="attr">x-data</span>=<span class="str">"{ sent: false }"</span><span class="dim">&gt;</span>
+          <pre tabindex="0" role="region" aria-label="Reply to the visitor in Alpine" data-for="alpine"><code><span class="dim">&lt;</span><span class="tag">div</span> <span class="attr">x-data</span>=<span class="str">"{ sent: false }"</span><span class="dim">&gt;</span>
   <span class="dim">&lt;</span><span class="tag">form</span> <span class="attr">@</span><mark>fetchit:success</mark>=<span class="str">"sent = true"</span><span class="dim">&gt;</span>
     <span class="dim">&lt;</span><span class="tag">input</span> <span class="attr">type</span>=<span class="str">"email"</span> <span class="attr">name</span>=<span class="str">"email"</span><span class="dim">&gt;</span>
   <span class="dim">&lt;/</span><span class="tag">form</span><span class="dim">&gt;</span>
   <span class="dim">&lt;</span><span class="tag">p</span> <span class="attr">x-show</span>=<span class="str">"sent"</span><span class="dim">&gt;</span>Thank you!<span class="dim">&lt;/</span><span class="tag">p</span><span class="dim">&gt;</span>
 <span class="dim">&lt;/</span><span class="tag">div</span><span class="dim">&gt;</span></code></pre>
-          <pre tabindex="0" role="region" aria-label="Vue" data-for="vue"><code><span class="dim">&lt;</span><span class="tag">div</span> <span class="attr">id</span>=<span class="str">"app"</span><span class="dim">&gt;</span>
+          <pre tabindex="0" role="region" aria-label="Reply to the visitor in Vue" data-for="vue"><code><span class="dim">&lt;</span><span class="tag">div</span> <span class="attr">id</span>=<span class="str">"app"</span><span class="dim">&gt;</span>
   <span class="dim">&lt;</span><span class="tag">form</span> <span class="attr">@</span><mark>fetchit:success</mark>=<span class="str">"sent = true"</span><span class="dim">&gt;</span>…<span class="dim">&lt;/</span><span class="tag">form</span><span class="dim">&gt;</span>
   <span class="dim">&lt;</span><span class="tag">p</span> <span class="attr">v-if</span>=<span class="str">"sent"</span><span class="dim">&gt;</span>Thank you!<span class="dim">&lt;/</span><span class="tag">p</span><span class="dim">&gt;</span>
 <span class="dim">&lt;/</span><span class="tag">div</span><span class="dim">&gt;</span>
@@ -231,24 +253,30 @@ Vue.createApp({ data: () <span class="tag">=&gt;</span> ({ sent: false }) }).mou
       <li>
         <h3>Mark up the form</h3>
         <p>This is a chunk with your own HTML. The only new part is the place for the error.</p>
-        <pre tabindex="0" role="region" aria-label="The chunk of the form"><code><span class="dim">&lt;</span><span class="tag">form</span> <span class="attr">action</span>=<span class="str">"</span><span class="dim">[[</span><span class="sign">~</span><span class="dim">[[</span><span class="sign">*</span>id<span class="dim">]]]]</span><span class="str">"</span> <span class="attr">method</span>=<span class="str">"post"</span><span class="dim">&gt;</span>
+        <div class="code">
+          <div class="code-top"><span>The myForm.tpl chunk</span><button class="copy" type="button" hidden>Copy</button></div>
+          <pre tabindex="0" role="region" aria-label="The chunk of the form"><code><span class="dim">&lt;</span><span class="tag">form</span> <span class="attr">action</span>=<span class="str">"</span><span class="dim">[[</span><span class="sign">~</span><span class="dim">[[</span><span class="sign">*</span>id<span class="dim">]]]]</span><span class="str">"</span> <span class="attr">method</span>=<span class="str">"post"</span><span class="dim">&gt;</span>
   <span class="dim">&lt;</span><span class="tag">label</span><span class="dim">&gt;</span>Email
     <span class="dim">&lt;</span><span class="tag">input</span> <span class="attr">type</span>=<span class="str">"email"</span> <span class="attr">name</span>=<span class="str">"email"</span><span class="dim">&gt;</span>
   <span class="dim">&lt;/</span><span class="tag">label</span><span class="dim">&gt;</span>
   <span class="dim">&lt;</span><span class="tag">span</span> <mark>data-error="email"</mark><span class="dim">&gt;</span><span class="dim">&lt;/</span><span class="tag">span</span><span class="dim">&gt;</span>
   <span class="dim">&lt;</span><span class="tag">button</span> <span class="attr">type</span>=<span class="str">"submit"</span><span class="dim">&gt;</span>Send<span class="dim">&lt;/</span><span class="tag">button</span><span class="dim">&gt;</span>
 <span class="dim">&lt;/</span><span class="tag">form</span><span class="dim">&gt;</span></code></pre>
+        </div>
       </li>
       <li>
         <h3>Call the snippet</h3>
         <p>FormIt properties work here as usual.</p>
-        <pre tabindex="0" role="region" aria-label="The snippet call"><code><span class="dim">[[</span><span class="sign">!</span><mark>FetchIt</mark><span class="dim">?</span>
+        <div class="code">
+          <div class="code-top"><span>The snippet call</span><button class="copy" type="button" hidden>Copy</button></div>
+          <pre tabindex="0" role="region" aria-label="The snippet call"><code><span class="dim">[[</span><span class="sign">!</span><mark>FetchIt</mark><span class="dim">?</span>
   <span class="tag">&amp;form</span>=<span class="str">`myForm.tpl`</span>
   <span class="tag">&amp;hooks</span>=<span class="str">`email`</span>
   <span class="tag">&amp;emailTo</span>=<span class="str">`info@example.com`</span>
   <span class="tag">&amp;validate</span>=<span class="str">`email:email:required`</span>
   <span class="tag">&amp;successMessage</span>=<span class="str">`Sent!`</span>
 <span class="dim">]]</span></code></pre>
+        </div>
       </li>
     </ol>
   </section>
@@ -265,5 +293,6 @@ Vue.createApp({ data: () <span class="tag">=&gt;</span> ({ sent: false }) }).mou
     </nav>
   </div>
 </footer>
+<div class="sr" id="copied" role="status"></div>
 </body>
 </html>
