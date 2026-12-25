@@ -439,8 +439,9 @@ pre .sign { color: #f29cb8; }
 .button.github::before, .button.github::after { margin-bottom: var(--cap); }
 
 #star { padding-bottom: clamp(4.5rem, 9vw, 7.5rem); }
-/* Everything in one column, and the star looks out from behind the top edge */
-.star { display: grid; justify-items: center; padding: 0 1.25rem clamp(1.75rem, 3vw, 2.25rem); text-align: center; }
+/* Everything in one column under the star on the top edge. The light of this
+   card is of the colour of the star. */
+.star { --accent: #ffc83d; display: grid; justify-items: center; padding: 0 1.25rem clamp(1.75rem, 3vw, 2.25rem); text-align: center; }
 /* The star is glad when the pointer or the focus comes to the card */
 .star-face { margin-top: -2.75rem; transform: rotate(-8deg); transition: transform .25s; }
 .star-glad { opacity: 0; }
