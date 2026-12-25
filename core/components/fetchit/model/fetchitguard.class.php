@@ -239,9 +239,10 @@ class FetchItGuard
     /**
      * The service fields for one form: a fresh token and the trap.
      *
-     * The style moves the trap off the page and wins over "hidden", which
-     * more bots look for. A Content-Security-Policy may block the style: then
-     * "hidden" hides the trap, and fetchit.js sets the style (hideTrap()).
+     * The style moves the trap off the page; its "display" overrides "hidden",
+     * as bots may skip a field that is not displayed. Where a
+     * Content-Security-Policy blocks the style, "hidden" hides the trap until
+     * fetchit.js sets the style (hideTrap()).
      *
      * @param string $action
      *
