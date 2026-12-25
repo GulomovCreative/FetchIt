@@ -61,7 +61,10 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 5.5rem; }
+html { --select: var(--accent); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 5.5rem; accent-color: var(--accent); -webkit-tap-highlight-color: color-mix(in srgb, var(--accent) 25%, transparent); }
+/* One dark colour for all the selected text, the code too. Not quite opaque, or
+   browsers mix the background with the page. */
+::selection { background: color-mix(in srgb, var(--select) 99.6%, transparent); color: #06090d; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.55 Onest, 'Onest Fallback', 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, p, ol, ul, pre { margin: 0; padding: 0; }
 ol, ul { list-style: none; }
