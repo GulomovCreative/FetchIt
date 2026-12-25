@@ -126,6 +126,15 @@ class GuardTest extends TestCase
         $this->assertStringContainsString('aria-hidden="true"', $html);
     }
 
+    public function testTheTrapIsHiddenWithoutInlineStyles()
+    {
+        $html = $this->fetchit->prepareForm('<form></form>', self::ACTION);
+
+        // "hidden" is for a Content-Security-Policy that blocks the style; where
+        // it does not, the style moves the trap off the page instead.
+        $this->assertMatchesRegularExpression('#<div hidden style="display:block!important;position:absolute!important;left:-10000px!important;[^"]*" aria-hidden="true"><label>[^<]* <input type="text" name="' . $this->guard()->trapName() . '"#', $html);
+    }
+
     public function testTheTrapNameIsNotRecognisableForAutofill()
     {
         $name = $this->guard()->trapName();

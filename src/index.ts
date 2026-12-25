@@ -262,12 +262,26 @@ class FetchIt implements FetchItInstance {
       },
     });
 
+    this.hideTrap();
     this.setMessageRoles();
     this.captcha = createCaptcha(this.form, this.config.captcha);
     this.prepareEvents();
 
     FetchIt.forms.push(this.form);
     FetchIt.instances.set(this.form, this);
+  }
+
+  /**
+   * A Content-Security-Policy may block the style attribute of the trap
+   * (FetchItGuard::fields()), but not the same style set by a script. Without
+   * it, styles of the site could show the trap, "hidden" or not.
+   */
+  hideTrap () {
+    const trap = this.form.querySelector('input[name^="fetchit_"][tabindex="-1"]')?.closest<HTMLElement>('div[aria-hidden]');
+    const style = trap?.getAttribute('style');
+    if (trap && style) {
+      trap.style.cssText = style;
+    }
   }
 
   prepareEvents() {

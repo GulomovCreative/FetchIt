@@ -148,6 +148,10 @@ FetchIt 4 replaces both with one package and installs over either of them.
 - A form sent without JavaScript passed no files in `fields` to the processing
   snippet. `fields` now has the files from `$_FILES`, as for a form sent
   through FetchIt.
+- Under a Content-Security-Policy without `'unsafe-inline'` in `style-src` the
+  trap field was visible, and a visitor who filled it in got a fake success.
+  The `hidden` attribute now hides it there, and the script applies the
+  blocked style.
 - A form with files over `post_max_size` showed that it could not be sent.
   The visitor now reads that the data is too large (`fetchit_err_too_large`),
   and `action.php` answers with status 413.
