@@ -31,6 +31,39 @@ function onView (element, start) {
 
 document.querySelectorAll('[data-needs-js]').forEach(button => { button.disabled = false })
 
+/* The light that follows the mouse */
+
+const mouse = matchMedia('(hover: hover) and (pointer: fine)')
+const surfaces = [...document.querySelectorAll('.card, .window')]
+let place
+let frame
+
+function shine () {
+  frame = undefined
+  const boxes = surfaces.map(surface => surface.getBoundingClientRect())
+  surfaces.forEach(({ style }, i) => {
+    style.setProperty('--x', `${place.clientX - boxes[i].left}px`)
+    style.setProperty('--y', `${place.clientY - boxes[i].top}px`)
+  })
+  document.documentElement.dataset.light = ''
+}
+
+function follow (event) {
+  if (event.type === 'pointermove') place = event.pointerType === 'mouse' ? event : undefined
+  if (place && mouse.matches && !calm.matches) frame ??= requestAnimationFrame(shine)
+}
+
+function darken () {
+  cancelAnimationFrame(frame)
+  place = frame = undefined
+  delete document.documentElement.dataset.light
+}
+
+addEventListener('pointermove', follow, { passive: true })
+addEventListener('scroll', follow, { passive: true })
+document.documentElement.addEventListener('pointerleave', darken)
+calm.addEventListener('change', darken)
+
 /* The tabs of the window */
 
 const tabs = [...$('tabs').children]

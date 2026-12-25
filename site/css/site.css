@@ -1,7 +1,6 @@
 /* Neutral surfaces, 1px borders and one accent, the blue of the logo. The one
-   signature of the page is the way of a request, named steps with a line that
-   fills between them: in the window of the hero, in the spam checks and in the
-   events. */
+   signature of the page is the light that follows the pointer along the borders
+   of the cards and of the window in the hero. */
 
 @font-face { font-family: Onest; font-weight: 400 700; font-display: swap; src: url(../fonts/onest-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
 @font-face { font-family: Onest; font-weight: 400 700; font-display: swap; src: url(../fonts/onest-cyrillic.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
@@ -29,7 +28,8 @@
   --shadow-s: 0 1px 2px rgb(16 19 23 / .05);
   --shadow-l: 0 2px 6px rgb(16 19 23 / .08), 0 24px 48px -16px rgb(16 19 23 / .3);
   --lift: #fff; --edge: #e2e5ea;
-  --grid: rgb(16 19 23 / .07); --glow: rgb(0 166 244 / .13); --accent-far: #0091d6;
+  --dot: rgb(16 19 23 / .2); --glow: rgb(0 166 244 / .13); --accent-far: #0091d6;
+  --shine: 7%;
   --large: 16px; --radius: 10px; --small: 6px; /* cards; blocks in them and buttons; details */
   --mono: 'JetBrains Mono', Consolas, monospace;
 }
@@ -49,12 +49,14 @@
     --shadow: inset 0 1px 0 rgb(255 255 255 / .06);
     --shadow-s: 0 1px 2px rgb(0 0 0 / .4);
     --shadow-l: 0 2px 6px rgb(0 0 0 / .4), 0 28px 56px -12px rgb(0 0 0 / .8);
+    --shine: 9%;
     --lift: #1c2129; --edge: #38404b;
-    --grid: rgb(255 255 255 / .075); --glow: rgb(0 166 244 / .17); --accent-far: #a8e2ff;
+    --dot: rgb(255 255 255 / .2); --glow: rgb(0 166 244 / .17); --accent-far: #a8e2ff;
   }
 }
 /* The code is dark in both themes */
 .window, .code {
+  --shine: 11%;
   --ink: #e6edf3; --muted: #97a3b2; --line: #232a34; --accent-text: #5cc8fa; --good: #4ade80;
   color-scheme: dark; border: 1px solid var(--line); background: #0d1117; color: var(--ink);
 }
@@ -78,6 +80,19 @@ p { text-wrap: pretty; }
 .small { color: var(--muted); font-size: .875rem; line-height: 1.5; }
 
 .wrap { width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: clamp(1.25rem, 3vw, 2rem); }
+/* The light. The script gives the place of the pointer to every surface and
+   turns the light on, so the borders near the pointer glow together. Without a
+   mouse, and with reduced motion, only the still rim at the top is there. */
+@property --lit { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --near { syntax: '<number>'; inherits: true; initial-value: 0; }
+:root { transition: --lit .4s; }
+:root[data-light] { --lit: 1; }
+.card, .window { --x: 50%; --y: 0px; position: relative; isolation: isolate; transition: --near .4s; }
+:root[data-light] :is(.card, .window):hover { --near: 1; }
+:is(.card, .window)::before, :is(.card, .window)::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; }
+:is(.card, .window)::before { z-index: 1; padding: 1px; background: radial-gradient(22rem circle at var(--x) var(--y), color-mix(in srgb, var(--accent) calc(var(--lit) * 100%), transparent), transparent), linear-gradient(color-mix(in srgb, var(--accent) 38%, transparent), transparent 9rem); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+:is(.card, .window)::after { z-index: -1; background: radial-gradient(26rem circle at var(--x) var(--y), color-mix(in srgb, var(--accent) calc(var(--near) * var(--shine)), transparent), transparent); }
+
 .card { border: 1px solid var(--line); border-radius: var(--large); background: var(--card); box-shadow: var(--shadow); }
 .skip { position: absolute; left: 1rem; top: -5rem; z-index: 3; padding: .5rem 1rem; border-radius: var(--radius); background: var(--ink); color: var(--bg); }
 .skip:focus { top: 1rem; }
@@ -106,9 +121,9 @@ p { text-wrap: pretty; }
 /* Hero */
 
 .hero { position: relative; isolation: isolate; margin-top: -4.0625rem; padding-top: calc(4.0625rem + clamp(2.5rem, 4.5vw, 4rem)); text-align: center; }
-/* The grid under the header too, and a light behind the title */
+/* The dots under the header too, and a light behind the title */
 .hero::before, .hero::after { content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none; }
-.hero::before { --cell: 3.5rem; background: linear-gradient(var(--grid) 1px, transparent 1px) center top / var(--cell) var(--cell), linear-gradient(90deg, var(--grid) 1px, transparent 1px) center top / var(--cell) var(--cell); -webkit-mask: radial-gradient(ellipse 52rem 44rem at 50% 14rem, #000 15%, transparent); mask: radial-gradient(ellipse 52rem 44rem at 50% 14rem, #000 15%, transparent); }
+.hero::before { background: radial-gradient(circle, var(--dot) 1px, transparent 1.5px) center top / 1.5rem 1.5rem; -webkit-mask: radial-gradient(ellipse 54rem 46rem at 50% 14rem, #000 20%, transparent); mask: radial-gradient(ellipse 54rem 46rem at 50% 14rem, #000 20%, transparent); }
 .hero::after { background: radial-gradient(ellipse 46rem 30rem at 50% 4rem, var(--glow), transparent); }
 .pill { display: inline-flex; align-items: center; margin-bottom: 1.5rem; padding: .3125rem .875rem; border: 1px solid var(--line); border-radius: 99px; background: var(--card); box-shadow: var(--shadow-s); color: var(--muted); font-size: .875rem; line-height: 1.5; text-decoration: none; transition: border-color .15s; }
 .pill:hover { border-color: var(--control); }
@@ -121,12 +136,10 @@ p { text-wrap: pretty; }
 .lead { text-wrap: balance; margin-top: 1.25rem; color: var(--muted); font-size: clamp(1.125rem, 1.6vw, 1.25rem); }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 2rem; }
 
-/* The picture of the product: one submission. The steps in the window name the
-   time of everything else: the log lights up with them, the checks come with
-   the answer, the message with the success. */
-.stage { --t-before: .5s; --t-progress: .9s; --t-after: 1.9s; --t-success: 2.3s; position: relative; margin-top: clamp(2.5rem, 4.5vw, 3.5rem); text-align: left; }
-.window { max-width: 54rem; margin-inline: auto; overflow: hidden; border-radius: var(--large); box-shadow: var(--shadow-l); }
-.window-top { display: flex; align-items: stretch; height: 2.875rem; padding-left: 1.25rem; border-bottom: 1px solid var(--line); background: #0a0d12; }
+/* The picture of the product: the code, and what the visitor gets from it */
+.stage { position: relative; margin-top: clamp(2.5rem, 4.5vw, 3.5rem); text-align: left; }
+.window { max-width: 58rem; margin-inline: auto; border-radius: var(--large); box-shadow: var(--shadow-l); }
+.window-top { border-radius: calc(var(--large) - 1px) calc(var(--large) - 1px) 0 0; display: flex; align-items: stretch; height: 2.875rem; padding-left: 1.25rem; border-bottom: 1px solid var(--line); background: #0a0d12; }
 .dots { width: 3.25rem; align-self: center; height: .6875rem; background: radial-gradient(circle at .3438rem, #39424e .3125rem, transparent .3438rem) 0 / 1.125rem; }
 .tabs { display: flex; min-width: 0; margin-left: 1rem; }
 .tabs button { padding: 0 1.125rem; border: 0; border-inline: 1px solid transparent; background: none; color: var(--muted); font-size: .875rem; white-space: nowrap; }
@@ -134,45 +147,24 @@ p { text-wrap: pretty; }
 .tabs [aria-selected="true"] { margin-bottom: -1px; border-color: var(--line); background: #0d1117; color: var(--ink); box-shadow: inset 0 2px var(--accent); }
 .window :focus-visible { outline-offset: -3px; }
 
-.sending { display: flex; align-items: center; gap: 1.75rem; height: 3.25rem; padding: 0 1.5rem; border-bottom: 1px solid var(--line); font-size: .875rem; }
-.sending p { display: grid; flex: none; font-weight: 500; }
-.sending p span { grid-area: 1 / 1; }
-.sending p span:first-child { opacity: 0; color: var(--muted); animation: leave .2s var(--t-success) backwards; }
-.sending p span:last-child { color: var(--good); animation: appear .2s calc(var(--t-success) + .1s) backwards; }
-.way { display: flex; flex: 1; align-items: center; gap: .75rem; font-family: var(--mono); font-size: .8125rem; }
-.way li { display: flex; align-items: center; gap: .75rem; }
-.way li:not(:first-child) { flex: 1; }
-.way li + li::before { content: ''; flex: 1; min-width: .75rem; height: 3px; border-radius: 99px; background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 / 100% var(--line); animation: fill var(--for) calc(var(--at) - var(--for)) ease-in-out backwards; }
-.way li, .log li { animation: lit .25s var(--at) backwards; }
-.way li:last-child { color: var(--good); }
-.stage :is(.way, .log) li:nth-child(1) { --at: var(--t-before); }
-.stage :is(.way, .log) li:nth-child(2) { --at: var(--t-progress); --for: calc(var(--t-progress) - var(--t-before)); }
-.stage :is(.way, .log) li:nth-child(3) { --at: var(--t-after); --for: calc(var(--t-after) - var(--t-progress)); }
-.stage :is(.way, .log) li:nth-child(4) { --at: var(--t-success); --for: calc(var(--t-success) - var(--t-after)); }
-@keyframes fill { from { background-size: var(--empty, 0 100%); } }
-@keyframes lit { from { color: var(--unlit); } }
-.way { --unlit: #7d8896; }
-
-.editor { display: grid; grid-template-columns: auto minmax(0, 1fr); padding: 1.25rem 0 4.5rem; }
-.editor pre { padding: 0 1.5rem 0 0; font-size: .9375rem; line-height: 1.8; }
-.editor .lines { padding: 0 1.5rem; color: #76808d; text-align: right; -webkit-user-select: none; user-select: none; }
+.editor { display: grid; grid-template-columns: auto minmax(0, 1fr); padding: 1.625rem 0 5.25rem; }
+.editor pre { padding: 0 1.5rem 0 0; font-size: 1rem; line-height: 1.85; }
+.editor .lines { padding: 0 1.75rem; color: #76808d; text-align: right; -webkit-user-select: none; user-select: none; }
 .editor [role] { grid-area: 1 / 2; visibility: hidden; }
 .editor [data-shown] { visibility: visible; }
 
-/* What comes of it */
-.float { position: absolute; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--lift); box-shadow: var(--shadow-l); animation: pop .5s var(--at) cubic-bezier(.2, .8, .3, 1) backwards; }
-@keyframes pop { from { opacity: 0; transform: translateY(1rem) scale(.97); } }
+.float { position: absolute; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--lift); box-shadow: var(--shadow-l); animation: pop .7s .2s cubic-bezier(.2, .8, .3, 1) backwards; }
+@keyframes pop { from { opacity: 0; transform: translateY(.75rem); } }
 .float-name { margin-bottom: .625rem; color: var(--muted); font-size: .8125rem; font-weight: 500; line-height: 1.4; }
-.log { --at: .2s; --unlit: color-mix(in srgb, var(--muted) 75%, transparent); top: 8.25rem; right: 1.5rem; width: 13.5rem; padding: 1rem 1.25rem; }
-.log li { position: relative; padding-left: 1.125rem; font: .8125rem/2 var(--mono); }
-.log li::before { content: ''; position: absolute; top: calc(50% - .1875rem); left: 0; width: .375rem; height: .375rem; border-radius: 50%; background: currentColor; }
-.log li:last-child { color: var(--good); }
-.passed { --at: var(--t-after); bottom: -2.25rem; left: 1.5rem; padding: 1rem 1.25rem 1.125rem; }
+.hint { top: 5.25rem; right: 0; width: 17.5rem; padding: 1rem 1.25rem 1.125rem; }
+.hint b { display: block; overflow: hidden; padding: .5rem .75rem; border: 1px solid var(--bad); border-radius: var(--small); background: var(--card); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 14%, transparent); font-size: .9375rem; font-weight: 400; }
+.hint span { display: block; margin-top: .5rem; color: var(--bad); font-size: .875rem; line-height: 1.4; }
+.passed { bottom: -2.25rem; left: 0; padding: 1rem 1.25rem 1.125rem; }
 .passed ul { display: flex; gap: 1.5rem; }
 .passed li { display: flex; align-items: center; gap: .5rem; font-size: .9375rem; font-weight: 500; }
 .passed i { flex: none; width: 1.375rem; height: 1.375rem; border-radius: 50%; background: var(--state); }
 .passed i::before { content: ''; display: block; width: 50%; height: 50%; margin: 25%; background: var(--lift); -webkit-mask: var(--sign) center / contain; mask: var(--sign) center / contain; }
-.stage .toast { --at: calc(var(--t-success) + .15s); right: 0; bottom: 1.75rem; width: 21rem; max-width: none; border-color: #b9f8cf; background: #dcfce7; box-shadow: var(--shadow-l); }
+.stage .toast { right: 1.5rem; bottom: 1.625rem; width: 21rem; max-width: none; border-color: #b9f8cf; background: #dcfce7; box-shadow: var(--shadow-l); }
 
 /* Short facts in one line */
 .facts { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 5.5rem; color: var(--muted); font-size: .9375rem; }
@@ -181,10 +173,10 @@ p { text-wrap: pretty; }
 
 @media (max-width: 68rem) {
   .window { max-width: none; margin-inline: 1rem; }
-  .log { top: 7.75rem; right: 0; }
-  .passed { left: 0; }
+  .editor pre { font-size: .9375rem; }
+  .hint { width: 13.5rem; padding: .875rem 1rem 1rem; }
   .passed ul { gap: 1rem; }
-  .stage .toast { bottom: 1.375rem; }
+  .stage .toast { right: 0; }
   .facts { gap: .5rem clamp(1rem, 2.4vw, 1.75rem); font-size: .875rem; }
   .facts li { position: relative; padding: 0 0 0 .75rem; }
   .facts li + li { border: 0; }
@@ -197,7 +189,7 @@ p { text-wrap: pretty; }
   .window { grid-column: 1 / -1; width: 100%; margin: 0; }
   .editor { padding-bottom: 1.25rem; }
   .float, .stage .toast { position: static; width: auto; box-shadow: var(--shadow); }
-  .log, .passed { padding: .875rem 1rem; }
+  .hint, .passed { padding: .875rem 1rem; }
   .passed ul { display: grid; gap: 0; }
   .passed li { min-height: 1.625rem; font-size: .875rem; }
   .passed i { width: 1.125rem; height: 1.125rem; }
@@ -208,14 +200,25 @@ p { text-wrap: pretty; }
   .window-top { padding-left: 1rem; }
   .dots { display: none; }
   .tabs { margin-left: -1rem; }
-  .sending { flex-direction: column; align-items: stretch; justify-content: center; gap: .5rem; height: 4.75rem; padding: 0 1rem; }
-  .way { flex: none; gap: .375rem; }
-  .way li { gap: .375rem; }
+  .tabs button:first-child { border-top-left-radius: calc(var(--large) - 1px); }
   .editor .lines { display: none; }
   .editor pre { padding: 0; font-size: .8125rem; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent); mask: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent); }
   .editor pre code { display: inline-block; padding: 0 2.5rem 0 1rem; }
-  .log li { padding-left: .875rem; letter-spacing: -.03em; }
   .facts { justify-content: flex-start; gap: .5rem 1.5rem; }
+}
+
+/* The order of the events: a mark, then the line to the next one. With data-run
+   the light goes through it once and stays. */
+.trace { --pace: .5s; display: grid; grid-template-columns: repeat(5, 1fr); }
+.trace li { position: relative; padding-top: 1.125rem; }
+.trace li::before, .trace li::after { content: ''; position: absolute; top: .25rem; left: 0; width: 100%; height: 2px; background: var(--line); }
+.trace li::after { background: var(--accent); transform-origin: top left; }
+.trace i { position: absolute; z-index: 1; top: 0; left: 0; width: .625rem; height: .625rem; border: 2px solid var(--accent); border-radius: 50%; background: var(--accent); }
+.trace[data-run] li::after { animation: line var(--pace) calc(var(--i) * var(--pace)) linear backwards; }
+.trace[data-run] i { animation: check .1s calc(var(--i) * var(--pace)) backwards; }
+@media (scripting: enabled) {
+  .chain:not([data-run]) li::after { visibility: hidden; }
+  .chain:not([data-run]) i { border-color: var(--line); background: var(--card); }
 }
 
 /* Features */
@@ -285,7 +288,7 @@ p { text-wrap: pretty; }
 [data-run] .outcome::before { animation: appear .25s var(--settle) backwards; }
 [data-run] .pending { animation: leave .1s var(--settle) backwards; }
 @keyframes check { from { border-color: var(--line); background-color: transparent; color: var(--muted); } }
-@keyframes line { from { transform: scaleX(0); } }
+@keyframes line { from { transform: var(--from, scaleX(0)); } }
 @keyframes appear { from { opacity: 0; } }
 @keyframes leave { from { opacity: 1; } }
 @keyframes settle { from { border-color: var(--line); background-color: var(--soft); } }
@@ -337,19 +340,17 @@ p { text-wrap: pretty; }
 .services :is(img, svg) { object-fit: contain; width: 2rem; height: 2rem; }
 @media (max-width: 30rem) { .services li { font-size: .8125rem; } }
 
-/* The order of the events, the same line as in the window of the hero: a named
-   step, then the way to the next one. With data-run it fills once and stays. */
-.chain { --pace: .5s; display: grid; grid-template-columns: repeat(4, 1fr) auto; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
+/* The order of the events, from edge to edge */
+.chain { color: var(--muted); font-size: .8125rem; line-height: 1.5; }
 .chain code { color: var(--ink); font-size: .875rem; }
-.chain li > code:first-of-type { display: flex; align-items: center; gap: .625rem; margin-bottom: .125rem; }
-.chain li:not(:last-child) > code:first-of-type::after { content: ''; flex: 1; height: 3px; margin-right: .625rem; border-radius: 99px; background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 0 / 100% 100% var(--line); }
-.chain[data-run] code:first-of-type::after { animation: fill var(--pace) calc(var(--i) * var(--pace)) ease-in-out backwards; }
-@media (scripting: enabled) { .chain:not([data-run]) code:first-of-type::after { background-size: var(--empty, 0 100%); } }
+.chain li > code:first-of-type { display: block; }
 @media (max-width: 40rem) {
-  .chain { --empty: 100% 0; grid-template-columns: 1fr; row-gap: .375rem; }
-  .chain li { position: relative; padding: 0 0 .25rem 1.125rem; }
-  .chain li > code:first-of-type { display: inline-block; min-width: 6rem; margin: 0; }
-  .chain li:nth-child(n) > code:first-of-type::after { content: ''; position: absolute; inset: .125rem auto 0 0; width: 3px; height: auto; margin: 0; border-radius: 99px; background: linear-gradient(var(--accent), var(--accent)) no-repeat 0 0 / 100% 100% var(--line); }
+  .chain { --from: scaleY(0); grid-template-columns: 1fr; }
+  .chain li { padding: 0 0 .75rem 1.5rem; }
+  .chain li::before, .chain li::after { top: .25rem; left: .25rem; width: 2px; height: 100%; }
+  .chain li:last-child::before, .chain li:last-child::after { height: 60%; }
+  .chain i { top: .375rem; }
+  .chain li > code:first-of-type { display: inline-block; min-width: 6rem; }
 }
 
 /* What the events go to. The names take one line, so the tiles are even. The
