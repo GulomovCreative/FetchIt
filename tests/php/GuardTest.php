@@ -578,29 +578,95 @@ class GuardTest extends TestCase
         $this->assertNull($this->guard()->tallies(), 'Not zeros');
     }
 
-    public function testTheWidgetShowsTheTallies()
+    /**
+     * What the dashboard widget shows, in English. It takes the shared
+     * instance, with the real clock.
+     *
+     * @param array $tallies Days ago => [outcome => number]
+     */
+    private function widget(array $tallies = [])
     {
         $modx = $this->modx;
-        $file = MODX_CORE_PATH . 'components/fetchit/elements/widgets/fetchit.php';
-        // The widget takes the shared instance, with the real clock.
+        $_lang = [];
+        include MODX_CORE_PATH . 'components/fetchit/lexicon/en/default.inc.php';
+        $modx->lexicon->entries = $_lang;
+        $modx->options['manager_url'] = '/manager/';
         $store = FetchIt::service($modx)->guard()->store();
-        $outcomes = ['accepted', 'token', 'rate', 'trap', 'pow', 'too_fast', 'captcha', 'captcha_unavailable', 'plugin'];
-        foreach ($outcomes as $i => $outcome) {
-            for ($n = 0; $n <= $i; $n++) {
-                $store->tally(date('Y-m-d'), $outcome, time());
+        foreach ($tallies as $ago => $counts) {
+            foreach ($counts as $outcome => $count) {
+                for ($n = 0; $n < $count; $n++) {
+                    $store->tally(date('Y-m-d', strtotime("-{$ago} days")), $outcome, time());
+                }
             }
-            $store->tally(date('Y-m-d', strtotime('-1 day')), $outcome, time());
         }
 
-        $html = include $file;
-        foreach ($outcomes as $i => $outcome) {
-            $this->assertStringContainsString('<th scope="row">fetchit_widget_' . $outcome . '</th><td>' . ($i + 1) . '</td><td>1</td>'
-                . str_repeat('<td>0</td>', 5) . '<td>' . ($i + 2) . '</td></tr>', $html);
-        }
+        return include MODX_CORE_PATH . 'components/fetchit/elements/widgets/fetchit.php';
+    }
 
-        $modx->options['fetchit.protection.store'] = 'typo';
-        $modx->legacyServices = [];
-        $this->assertSame('<p>fetchit_widget_unavailable</p>', include $file);
+    public function testTheWidgetShowsTheTallies()
+    {
+        $outcomes = ['accepted', 'token', 'rate', 'trap', 'pow', 'too_fast', 'captcha', 'captcha_unavailable', 'plugin'];
+        // Without a session everything is allowed, the settings too.
+        $this->modx->sessionState = modX::SESSION_STATE_UNINITIALIZED;
+        $html = $this->widget([array_combine($outcomes, range(1, 9)), array_fill_keys($outcomes, 1)]);
+
+        $this->assertStringContainsString('aria-label="Submissions: 54. Let through: 2 (4%). Refused: 52 (96%)."', $html);
+        foreach (array_slice($outcomes, 1) as $i => $outcome) {
+            $this->assertStringContainsString('<circle cx="78" cy="78" r="67" data-key="' . $outcome . '"', $html);
+            $this->assertMatchesRegularExpression('~<li data-key="' . $outcome . '".*?<b>' . ($i + 3) . '</b> '
+                . '<span class="fetchit-widget__share">' . round(($i + 3) / 52 * 100) . '%</span></li>~', $html);
+        }
+        $this->assertStringContainsString('>' . date('M j', strtotime('-1 day')) . ': 1 let through, 8 refused<', $html);
+        $this->assertStringContainsString('>' . date('M j') . ': 1 let through, 44 refused<', $html);
+        $this->assertStringContainsString('>' . date('M j', strtotime('-6 days')) . ': 0 let through, 0 refused<', $html);
+        $this->assertStringContainsString('href="/manager/?a=system/settings&amp;ns=fetchit"', $html);
+        $this->assertStringNotContainsString('fetchit_widget', $html, 'Every key is in the lexicon');
+    }
+
+    public function testTheWidgetLeavesOutReasonsWithNoRefusals()
+    {
+        $html = $this->widget([['accepted' => 299, 'trap' => 1]]);
+
+        $this->assertSame(1, substr_count($html, '<li data-key='));
+        $this->assertSame(2, substr_count($html, '<circle'));
+        $this->assertStringContainsString('Refused: 1 (&lt;1%)', $html, 'Not 0%');
+        $this->assertStringContainsString('Let through: 299 (&gt;99%)', $html, 'Not 100%');
+    }
+
+    public function testTheWidgetTellsThatNothingWasRefused()
+    {
+        $html = $this->widget([['accepted' => 2]]);
+
+        $this->assertStringContainsString('The protection refused no submissions', $html);
+        $this->assertStringNotContainsString('<li data-key=', $html);
+    }
+
+    public function testTheWidgetWithoutSubmissionsOrProtection()
+    {
+        $html = $this->widget();
+        $this->assertStringContainsString('No submissions over the last 7 days', $html);
+        $this->assertStringNotContainsString('data-key', $html);
+
+        $this->modx->options['fetchit.protection'] = false;
+        $html = $this->widget();
+        $this->assertStringContainsString('The protection is off', $html);
+        $this->assertStringNotContainsString('No submissions', $html);
+
+        $html = $this->widget([['accepted' => 1]]);
+        $this->assertStringContainsString('The protection is off', $html);
+        $this->assertStringContainsString('Submissions: 1.', $html, 'What was counted before stays');
+    }
+
+    public function testTheWidgetHidesTheSettingsFromThoseWhoCannotOpenThem()
+    {
+        $this->assertStringNotContainsString('system/settings', $this->widget());
+    }
+
+    public function testTheWidgetTellsThatTheCountersCannotBeRead()
+    {
+        $this->modx->options['fetchit.protection.store'] = 'typo';
+
+        $this->assertStringContainsString('<p>The counters cannot be read, see the error log.</p>', $this->widget());
     }
 
     // ---------------------------------------------------------- the plugins

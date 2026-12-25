@@ -1,0 +1,421 @@
+/*
+ * The dashboard widget of FetchIt, the same on MODX 2 and MODX 3. The styles
+ * of the manager reach into it, so everything is under .fetchit-widget and
+ * sets what the manager would.
+ */
+.fetchit-widget {
+  --ink: #0b0b0b;
+  --soft: #52514e;
+  --mute: #6f6d67;
+  --line: #e1e0d9;
+  --plane: #f6f6f4;
+  --track: #ecebe6;
+  --accepted: #00a6f4;
+  --refused: #52514e;
+  container-type: inline-size;
+  box-sizing: border-box;
+  padding-top: 4px;
+  color: var(--soft);
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+}
+
+/* MODX 2 limits the height of a block and scrolls it. */
+.dashboard-block .body:has(> .fetchit-widget) {
+  max-height: none;
+}
+
+.fetchit-widget *,
+.fetchit-widget *::before {
+  box-sizing: border-box;
+}
+
+.fetchit-widget [hidden] {
+  display: none;
+}
+
+.fetchit-widget :is(p, h4, dl, dt, dd, ul, ol, li, section) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  list-style: none;
+}
+
+/*
+ * The colours keep to the reasons, whichever of them are there. Neighbours in
+ * the ring stay apart for colour-blind readers, and each has a contrast of at
+ * least 3:1 with the white of the manager. The accent has 2.7:1, so what it
+ * marks always has its label and number next to it.
+ */
+.fetchit-widget [data-key="accepted"] { --color: var(--accepted); }
+.fetchit-widget [data-key="token"] { --color: #d6409f; }
+.fetchit-widget [data-key="rate"] { --color: #8b5cf6; }
+.fetchit-widget [data-key="trap"] { --color: #e8590c; }
+.fetchit-widget [data-key="pow"] { --color: #862e9c; }
+.fetchit-widget [data-key="too_fast"] { --color: #9f1239; }
+.fetchit-widget [data-key="captcha"] { --color: #1d4ed8; }
+.fetchit-widget [data-key="captcha_unavailable"] { --color: #00757f; }
+.fetchit-widget [data-key="plugin"] { --color: #4d9a0b; }
+
+.fetchit-widget i {
+  flex: none;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--color, var(--refused));
+  forced-color-adjust: none;
+}
+
+.fetchit-widget :is([tabindex], a):focus {
+  outline: none;
+}
+
+.fetchit-widget :is([tabindex], a):focus-visible {
+  /* The manager of MODX 2 turns outlines off with !important. */
+  outline: 2px solid var(--ink) !important;
+  outline-offset: 1px;
+}
+
+.fetchit-widget__title,
+.fetchit-widget .fetchit-widget__title {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.fetchit-widget__title + p {
+  margin-top: 4px;
+}
+
+.fetchit-widget__notice {
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #fff4e0;
+}
+
+/* The ring and the cards */
+
+.fetchit-widget__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px 28px;
+}
+
+.fetchit-widget__chart {
+  position: relative;
+  flex: none;
+  width: 156px;
+  height: 156px;
+}
+
+.fetchit-widget__ring {
+  display: block;
+  flex: none;
+  width: 156px;
+  height: 156px;
+}
+
+.fetchit-widget__ring circle {
+  fill: none;
+  stroke: var(--color, var(--track));
+  stroke-width: 22;
+  transform: rotate(-90deg);
+  transform-origin: 78px 78px;
+  transition: opacity .15s;
+}
+
+.fetchit-widget__ring path {
+  fill: none;
+  stroke: var(--mute);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fetchit-widget.is-active .fetchit-widget__ring circle:not(.is-active) {
+  opacity: .25;
+}
+
+.fetchit-widget__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 34px;
+  color: var(--mute);
+  font-size: 11px;
+  line-height: 1.25;
+  text-align: center;
+  pointer-events: none;
+}
+
+.fetchit-widget__center b {
+  color: var(--ink);
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.fetchit-widget__message {
+  flex: 1 1 190px;
+}
+
+.fetchit-widget .fetchit-widget__cards {
+  flex: 1 1 190px;
+  display: grid;
+  gap: 8px;
+}
+
+.fetchit-widget__cards > div {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--plane);
+  transition: background-color .15s;
+}
+
+.fetchit-widget__cards > div.is-active {
+  background: var(--track);
+}
+
+.fetchit-widget .fetchit-widget__cards dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mute);
+  font-size: 12px;
+}
+
+.fetchit-widget .fetchit-widget__cards dd {
+  margin-top: 1px;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* The reasons */
+
+.fetchit-widget section {
+  margin-top: 24px;
+}
+
+/* The second class outweighs the h4 and ul of the dashboard of MODX 3. */
+.fetchit-widget.fetchit-widget h4 {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fetchit-widget.fetchit-widget .fetchit-widget__reasons {
+  display: grid;
+  gap: 2px;
+  margin: 0 -8px;
+  padding: 0;
+}
+
+.fetchit-widget .fetchit-widget__reasons li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 13fr) minmax(32px, 12fr) minmax(44px, auto) 40px;
+  align-items: center;
+  gap: 0 10px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  transition: background-color .15s;
+}
+
+.fetchit-widget .fetchit-widget__reasons li.is-active {
+  background: var(--plane);
+}
+
+.fetchit-widget__reasons small {
+  display: block;
+  color: var(--mute);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.fetchit-widget__bar {
+  overflow: hidden;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--track);
+  forced-color-adjust: none;
+}
+
+.fetchit-widget__bar span {
+  display: block;
+  min-width: 3px;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--color);
+}
+
+.fetchit-widget__reasons b {
+  font-weight: 500;
+  text-align: right;
+}
+
+.fetchit-widget__share {
+  color: var(--mute);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* A narrow column: the bar goes under the name. */
+@container (max-width: 360px) {
+  .fetchit-widget .fetchit-widget__reasons li {
+    grid-template-columns: 10px minmax(0, 1fr) auto 40px;
+  }
+
+  .fetchit-widget__bar {
+    grid-area: 2 / 2 / 3 / -1;
+    margin-top: 4px;
+  }
+}
+
+/* The days */
+
+.fetchit-widget__heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+.fetchit-widget .fetchit-widget__legend {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 8px;
+  color: var(--mute);
+  font-size: 12px;
+}
+
+.fetchit-widget__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fetchit-widget__legend span:first-child {
+  --color: var(--accepted);
+}
+
+.fetchit-widget .fetchit-widget__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.fetchit-widget .fetchit-widget__days li {
+  position: relative;
+  border-radius: 6px;
+  color: var(--mute);
+  font-size: 11px;
+  line-height: 22px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.fetchit-widget__column {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  height: 64px;
+  border-bottom: 1px solid var(--line);
+  forced-color-adjust: none;
+}
+
+.fetchit-widget__column span {
+  flex: 0 1 auto;
+  width: 24px;
+  max-width: 70%;
+  min-height: 2px;
+  margin: 0 auto;
+  background: var(--accepted);
+  transition: opacity .15s;
+}
+
+.fetchit-widget__column span:first-child {
+  border-radius: 4px 4px 0 0;
+}
+
+.fetchit-widget__column .fetchit-widget__refused {
+  background: var(--refused);
+}
+
+.fetchit-widget__days:is(:hover, :focus-within) li:not(:hover, :focus) .fetchit-widget__column span {
+  opacity: .4;
+}
+
+/* Hidden, but always read by a screen reader. */
+.fetchit-widget__tip {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  z-index: 1;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity .15s;
+  pointer-events: none;
+}
+
+.fetchit-widget__days li:nth-child(-n+3) .fetchit-widget__tip {
+  left: 0;
+  transform: none;
+}
+
+.fetchit-widget__days li:nth-child(n+5) .fetchit-widget__tip {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.fetchit-widget__days li:is(:hover, :focus) .fetchit-widget__tip {
+  opacity: 1;
+}
+
+/* The footer */
+
+.fetchit-widget__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-top: 28px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--mute);
+  font-size: 12px;
+}
+
+.fetchit-widget__footer a {
+  color: var(--soft);
+  text-decoration: none;
+}
+
+.fetchit-widget__footer a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fetchit-widget * {
+    transition: none !important;
+  }
+}
