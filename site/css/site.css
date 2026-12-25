@@ -106,13 +106,11 @@ p { text-wrap: pretty; }
 /* Header */
 
 .top { position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 78%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5); }
-/* The lettering of the logo stands on the baseline of the links */
-.top .wrap { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; height: 4rem; }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 4rem; }
 .logo { position: relative; color: var(--ink); }
 .logo::after { content: ''; position: absolute; inset: -.75rem -.5rem; } /* A larger target */
 .logo svg { display: block; overflow: visible; }
-.top nav { --between: 1.5rem; display: flex; align-items: center; height: 100%; gap: var(--between); font-size: .9375rem; }
-.top nav::before { content: '\200b'; width: 0; margin-right: calc(-1 * var(--between)); } /* Gives the baseline: the first link may begin with an icon */
+.top nav { display: flex; align-items: center; gap: 1.5rem; font-size: .9375rem; }
 .top nav a:not(.button) { color: var(--muted); text-decoration: none; }
 .top nav a:not(.button):hover { color: var(--ink); }
 @media (max-width: 52rem) { .top-wide { display: none; } }
