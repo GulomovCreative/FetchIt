@@ -104,7 +104,8 @@ p { text-wrap: pretty; }
 
 /* Header */
 
-.top { position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 78%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5); }
+/* Nearly opaque: some browsers show no blur without a graphics card */
+.top { position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 95%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5); }
 .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 4rem; }
 .logo { position: relative; color: var(--ink); }
 .logo::after { content: ''; position: absolute; inset: -.75rem -.5rem; } /* A larger target */
