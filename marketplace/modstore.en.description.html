@@ -11,23 +11,18 @@ It works with FormIt or with a snippet of your own. No jQuery needed, any markup
   &amp;validate=`name:required,email:email:required`
   &amp;successMessage=`Your message has been sent`
 ]]</pre>
-<h3>Spam protection</h3>
-It is on right after the install. If you need more, there is a captcha in the settings: Turnstile, reCAPTCHA v3, SmartCaptcha or hCaptcha. A dashboard widget shows how much spam was refused over the week.
 
-<h3>JS API</h3>
-Every step of a submission has an event: <kbd>fetchit:before</kbd>, <kbd>fetchit:success</kbd>, <kbd>fetchit:error</kbd> and others. Use them to close a modal, send a goal to analytics, add data of your own or cancel the submission. You can extend the <kbd>FetchIt</kbd> class, and TypeScript types ship next to the script.
+<h3>Spam protection</h3>It is on right after the install. If you need more, there is a captcha in the settings: Turnstile, reCAPTCHA v3, SmartCaptcha or hCaptcha. A dashboard widget shows how much spam was refused over the week.
 
-<h3>Notifications</h3>
-The built-in ones are turned on with one setting. If the site already has its own, such as SweetAlert2 or Bootstrap toasts, plug them in through <kbd>FetchIt.Message</kbd>.
+<h3>JS API</h3>Every step of a submission has an event: <kbd>fetchit:before</kbd>, <kbd>fetchit:success</kbd>, <kbd>fetchit:error</kbd> and others. Use them to close a modal, send a goal to analytics, add data of your own or cancel the submission. You can extend the <kbd>FetchIt</kbd> class, and TypeScript types ship next to the script.
 
-<h3>Modals, pdoPage and caches</h3>
-Forms loaded over AJAX work without extra code. Sites behind an nginx cache or a CDN have a setting for that.
+<h3>Notifications</h3>The built-in ones are turned on with one setting. If the site already has its own, such as SweetAlert2 or Bootstrap toasts, plug them in through <kbd>FetchIt.Message</kbd>.
 
-<h3>Files</h3>
-The size is checked before sending, and the <kbd>fetchit:progress</kbd> event feeds a progress bar.
+<h3>Modals, pdoPage and caches</h3>Forms loaded over AJAX work without extra code. Sites behind an nginx cache or a CDN have a setting for that.
 
-<h3>MODX plugins</h3>
-<kbd>OnFetchItBeforeProcess</kbd> lets you add a check of your own, and <kbd>OnFetchItAfterProcess</kbd> is handy for passing a submission to a CRM.
+<h3>Files</h3>The size is checked before sending, and the <kbd>fetchit:progress</kbd> event feeds a progress bar.
+
+<h3>MODX plugins</h3><kbd>OnFetchItBeforeProcess</kbd> lets you add a check of your own, and <kbd>OnFetchItAfterProcess</kbd> is handy for passing a submission to a CRM.
 
 One package for MODX 2.8 and MODX 3, installs over the older versions.
 

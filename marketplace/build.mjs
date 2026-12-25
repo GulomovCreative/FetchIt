@@ -71,9 +71,12 @@ function section (markdown, heading) {
   return rest.slice(0, end === -1 ? rest.length : end)
 }
 
-// A block and the gap after it: a blank line after a paragraph or a picture,
-// a single newline after a heading, a list or a block of code, the way the
-// pages of the catalogue are laid out.
+// A block and the gap after it, measured on the page of the package. A blank
+// line after a paragraph, a picture or a block of code: the site drops the
+// first newline after </pre>, so a single one leaves no gap at all. Nothing
+// after a heading: a newline becomes an empty line there, and the heading ends
+// up closer to the section above than to its own text. A single newline after
+// a list, which has a margin of its own.
 function render (lines) {
   const blocks = []
   let list = null
@@ -82,7 +85,7 @@ function render (lines) {
   for (const line of lines) {
     if (code !== null) {
       if (line.trim() === '```') {
-        blocks.push([`<pre class="notranslate">${escape(code.join('\n'))}</pre>`, '\n'])
+        blocks.push([`<pre class="notranslate">${escape(code.join('\n'))}</pre>`, '\n\n'])
         code = null
       } else {
         code.push(line)
@@ -107,7 +110,7 @@ function render (lines) {
       continue
     }
     if (line.startsWith('### ')) {
-      blocks.push([`<h3>${inline(line.slice(4))}</h3>`, '\n'])
+      blocks.push([`<h3>${inline(line.slice(4))}</h3>`, ''])
       continue
     }
     const image = line.match(/^!\[([^\]]*)\]\(([^)]+)\)$/)
