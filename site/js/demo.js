@@ -5,15 +5,9 @@ const ru = document.documentElement.lang === 'ru'
 const texts = ru ? {
   busy: 'Решаем…',
   done: 'Решено',
-  copy: 'Скопировать',
-  copied: 'Скопировано',
-  failed: 'Не вышло',
 } : {
   busy: 'Solving…',
   done: 'Solved',
-  copy: 'Copy',
-  copied: 'Copied',
-  failed: 'Failed',
 }
 
 const $ = (id) => document.getElementById(id)
@@ -92,11 +86,10 @@ document.querySelectorAll('.code').forEach(block => {
   button.addEventListener('click', async () => {
     const state = await navigator.clipboard.writeText(shownCode(block).textContent).then(() => 'copied', () => 'failed')
     button.dataset.state = state
-    button.textContent = $('copied').textContent = texts[state]
+    $('copied').textContent = button.querySelector(`[data-for="${state}"]`).textContent
     clearTimeout(timer)
     timer = setTimeout(() => {
       delete button.dataset.state
-      button.textContent = texts.copy
       $('copied').textContent = ''
     }, 2000)
   })
