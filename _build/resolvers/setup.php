@@ -261,7 +261,13 @@ switch ($options[xPDOTransport::PACKAGE_ACTION]) {
             }
         }
         $star = '<a href="https://github.com/GulomovCreative/FetchIt" target="_blank" rel="noopener">GitHub</a>';
-        $modx->log(modX::LOG_LEVEL_INFO, $modx->getOption('manager_language') === 'ru'
+        // The language of the manager lives in the session; the setting is only its default.
+        $language = $modx->getOption(
+            'manager_language',
+            isset($_SESSION) ? $_SESSION : [],
+            $modx->getOption('manager_language', null, $modx->getOption('cultureKey'))
+        );
+        $modx->log(modX::LOG_LEVEL_INFO, $language === 'ru'
             ? "Нравится FetchIt? Поставьте звезду на {$star}, это помогает проекту."
             : "Like FetchIt? Give it a star on {$star}, it helps the project.");
         $success = true;
