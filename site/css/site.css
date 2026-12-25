@@ -284,7 +284,8 @@ p { text-wrap: pretty; }
 /* Proof-of-work: every number has a place of its own, so nothing moves */
 .pow small { color: var(--muted); font-size: .8125rem; }
 .hash { display: grid; gap: .375rem; padding: .875rem 1rem; border-radius: var(--radius); background: var(--soft); color: var(--muted); font-size: .8125rem; line-height: 1.6; }
-.hash p { font-family: var(--mono); word-break: break-all; }
+/* Not word-break: Firefox and WebKit keep the dots before the answer in one line */
+.hash p { font-family: var(--mono); line-break: anywhere; }
 .hash p b { color: var(--accent-text); font-weight: 400; }
 .hash div { display: flex; align-items: center; justify-content: space-between; min-height: 1.5625rem; }
 .hash output { color: var(--ink); font-family: var(--mono); font-variant-numeric: tabular-nums; }
