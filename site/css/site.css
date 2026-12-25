@@ -389,8 +389,8 @@ p { text-wrap: pretty; }
 .steps { counter-reset: step; display: grid; gap: 2.5rem 1.25rem; }
 .steps li { counter-increment: step; display: flex; flex-direction: column; min-width: 0; }
 /* The box of the text is cut to its capitals, so they meet the middle of the
-   square in any font */
-.steps h3 { display: flex; align-items: center; gap: .625rem; line-height: 1.625rem; }
+   square in any font. A layer of their own rounds both to the same pixel */
+.steps h3 { display: flex; align-items: center; gap: .625rem; line-height: 1.625rem; will-change: transform; }
 .steps h3 span { text-box: trim-both cap alphabetic; }
 .steps h3::before { content: counter(step); flex: none; display: grid; place-items: center; width: 1.625rem; height: 1.625rem; border: 1px solid var(--line); border-radius: var(--small); background: var(--card); color: var(--accent-text); font-size: .875rem; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: 0; }
 .steps p { margin-top: .5rem; color: var(--muted); font-size: .9375rem; }
