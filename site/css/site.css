@@ -93,7 +93,8 @@ p { text-wrap: pretty; }
 .skip { position: absolute; left: 1rem; top: -5rem; z-index: 3; padding: .5rem 1rem; border-radius: var(--radius); background: var(--ink); color: var(--bg); }
 .skip:focus { top: 1rem; }
 
-.button { display: inline-flex; align-items: center; justify-content: center; height: 2.875rem; padding-inline: 1.25rem; border: 1px solid var(--ink); border-radius: var(--radius); background: var(--ink); color: var(--bg); font-weight: 500; line-height: 1; text-decoration: none; white-space: nowrap; transition: background .15s, border-color .15s, opacity .15s; }
+/* The capitals of Onest sit above the middle of the line: --cap brings them back */
+.button { --cap: .09rem; display: inline-flex; align-items: center; justify-content: center; height: 2.875rem; padding: var(--cap) 1.25rem 0; border: 1px solid var(--ink); border-radius: var(--radius); background: var(--ink); color: var(--bg); font-weight: 500; line-height: 1; text-decoration: none; white-space: nowrap; transition: background .15s, border-color .15s, opacity .15s; }
 .button:not(:disabled):hover { opacity: .86; }
 .button-small { height: 2.375rem; padding-inline: .9375rem; font-size: .9375rem; }
 .button-plain { border-color: var(--line); background: var(--card); color: var(--ink); box-shadow: var(--shadow-s); }
@@ -134,7 +135,7 @@ p { text-wrap: pretty; }
 .pill::before { content: ''; width: .375rem; height: .375rem; border-radius: 50%; background: var(--accent); }
 .pill::after, .button-next::after { content: ''; width: .875rem; height: .875rem; margin-left: .5rem; background: currentColor; -webkit-mask: var(--arrow); mask: var(--arrow); --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 8h11M9 3.5 13.5 8 9 12.5'/%3E%3C/svg%3E"); }
 .pill::after { width: .75rem; height: .75rem; margin-left: -.125rem; }
-.button-next::after { transform: rotate(90deg); }
+.button-next::after { margin-bottom: var(--cap); transform: rotate(90deg); }
 .hero h1 { font-size: min(8.7vw, clamp(2.25rem, 4.6vw, 3.5rem)); text-wrap: wrap; }
 .hero h1 em { color: var(--accent-text); font-style: normal; }
 .lead { max-width: 27em; margin-top: 1.25rem; color: var(--muted); font-size: clamp(1.125rem, 1.6vw, 1.25rem); text-wrap: balance; }
@@ -155,8 +156,8 @@ p { text-wrap: pretty; }
 @keyframes cast { from { opacity: .6; } }
 @keyframes drift { from { transform: translateY(calc(-1 * var(--by, 1%))); } to { transform: translateY(var(--by, 1%)); } }
 @media (prefers-reduced-motion: reduce) { .drift, .cast { animation: none !important; } }
-.art text { font: 600 27px Onest, 'Onest Fallback', sans-serif; letter-spacing: -.02em; }
-.art .text-top { fill: #26323f; text-anchor: end; }
+.art text { font: 600 27px Onest, 'Onest Fallback', sans-serif; letter-spacing: -.02em; text-anchor: end; }
+.art .text-top { fill: #26323f; }
 @media (min-width: 56rem) {
   /* The window without the header, and the header it lies under. The content
      keeps to the top, the rest of the height goes to the light below. */
@@ -301,7 +302,7 @@ p { text-wrap: pretty; }
 .toast-error { border-color: #ffc9c9; background: #ffe2e2; color: #9f0712; }
 .toast span { flex: 1; }
 /* A square as high as a line of the text, with the cross in its middle */
-.toast svg { flex: none; width: 1.4em; height: 1.4em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; opacity: .85; }
+.toast svg { flex: none; margin-top: -.055rem; width: 1.4em; height: 1.4em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; opacity: .85; }
 
 /* One list with hairlines between the services */
 .services { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-top: 1.75rem; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--line); }
@@ -326,10 +327,10 @@ p { text-wrap: pretty; }
    examples lie in one cell, so the longest one sets the height, and the tiles
    next to them take the same. */
 .tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; font-size: .875rem; line-height: 1.4; }
-.tools button { display: flex; align-items: center; gap: .625rem; width: 100%; height: 100%; min-height: 3.25rem; padding: .5rem .875rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--soft); font-weight: 500; white-space: nowrap; transition: border-color .15s, box-shadow .15s, background .15s; }
+.tools button { display: flex; align-items: center; gap: .625rem; width: 100%; height: 100%; min-height: 3.25rem; padding: .59rem .875rem .5rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--soft); font-weight: 500; white-space: nowrap; transition: border-color .15s, box-shadow .15s, background .15s; }
 .tools button:enabled:hover { border-color: var(--control); }
 .tools button[aria-pressed="true"] { border-color: var(--accent-text); background: var(--card); box-shadow: inset 0 0 0 1px var(--accent-text); }
-.tools img { flex: none; width: 1.5rem; height: 1.5rem; object-fit: contain; }
+.tools img { flex: none; margin-bottom: .09rem; width: 1.5rem; height: 1.5rem; object-fit: contain; }
 .more { margin-top: -.625rem; color: var(--muted); font-size: .8125rem; text-align: center; }
 @media (min-width: 68rem) { .tools { grid-template-columns: 1fr 1fr; } }
 /* One row to swipe, right above the code */
@@ -359,7 +360,10 @@ p { text-wrap: pretty; }
 #install { padding-block: clamp(4.5rem, 9vw, 7.5rem); }
 .steps { counter-reset: step; display: grid; gap: 2.5rem 1.25rem; }
 .steps li { counter-increment: step; display: flex; flex-direction: column; min-width: 0; }
-.steps h3::before { content: counter(step); display: inline-grid; place-items: center; width: 1.625rem; height: 1.625rem; margin-right: .625rem; border: 1px solid var(--line); border-radius: var(--small); background: var(--card); color: var(--accent-text); font-size: .8125rem; letter-spacing: 0; vertical-align: .09em; }
+.steps h3 { display: flex; align-items: center; gap: .625rem; }
+/* Capitals sit above the middle of the line, so the square is raised to them */
+.steps h3::before { content: counter(step); flex: none; transform: translateY(-.106rem); will-change: transform; display: grid; place-items: center; width: 1.625rem; height: 1.625rem; border: 1px solid var(--line); border-radius: var(--small); background: var(--card); color: var(--accent-text); font-size: .875rem; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: 0; }
+.steps li:first-child h3::before { padding-left: .09rem; } /* The flag of the 1 pulls it to the left */
 .steps p { margin-top: .5rem; color: var(--muted); font-size: .9375rem; }
 .steps .code, .stores { flex: 1; margin-top: 1.25rem; }
 pre { padding: 1.125rem 1.25rem; overflow-x: auto; font-size: .8125rem; line-height: 1.75; tab-size: 2; }
@@ -380,7 +384,7 @@ pre .sign { color: #f29cb8; }
 .stores img { grid-row: span 2; align-self: center; width: 2.5rem; height: 2.5rem; object-fit: contain; }
 .stores a::after { content: ''; grid-area: 1 / 3 / span 2; align-self: center; height: 1.125rem; background: var(--muted); -webkit-mask: var(--away); mask: var(--away); --away: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12 12 4M5.5 4H12v6.5'/%3E%3C/svg%3E"); transition: transform .15s, background-color .15s; }
 .stores a:hover::after { background: var(--ink); transform: translate(.125rem, -.125rem); }
-.stores b { font-size: 1.125rem; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; }
+.stores b { margin-top: .09rem; font-size: 1.125rem; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; }
 .stores span { color: var(--muted); font-size: .875rem; }
 /* Three even columns: the titles, the texts and the blocks share their rows */
 @media (min-width: 68rem) {
