@@ -124,6 +124,7 @@ All settings are in the `fetchit` namespace.
 
 ## Field: Links
 
-- Documentation: https://docs.modx.pro/components/fetchit/ (in Russian)
+- Documentation: https://docs.modx.pro/en/components/fetchit/
+- Demo site: https://gulomovcreative.github.io/FetchIt/
 - Repository: https://github.com/GulomovCreative/FetchIt
 - License: GPL-2.0

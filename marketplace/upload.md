@@ -27,6 +27,7 @@
 | Теги | formit, AjaxForm, формы, fetch, ajax, e-mail, защита от спама, капча, Turnstile, reCAPTCHA, SmartCaptcha, hCaptcha, MODX 3, TypeScript, бесплатный | formit, AjaxForm, формы, e-mail |
 | Логотип | `.github/logo/modstore@2x.png`, 640×480 | он же, менять не нужно |
 | Документация | https://docs.modx.pro/components/fetchit/ | она же |
+| Демо-сайт | https://gulomovcreative.github.io/FetchIt/ru/, в английской карточке без `ru/` | пусто |
 | GitHub | https://github.com/GulomovCreative/FetchIt | он же |
 
 Картинка в описании уже лежит на file.modx.pro и вставлена ссылкой, загружать её не нужно.
