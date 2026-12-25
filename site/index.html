@@ -58,74 +58,49 @@
 <main id="main">
   <section class="hero" aria-labelledby="title">
     <div class="wrap">
-      <a class="pill" href="https://github.com/GulomovCreative/FetchIt/releases"><b>FetchIt 4.0.0</b>What’s new</a>
-      <h1 id="title">Spam-protected MODX&nbsp;forms <em>without page&nbsp;reloads</em></h1>
-      <p class="lead">Keep your markup and FormIt, and let FetchIt handle the sending.</p>
-      <p class="actions">
-        <a class="button button-next" href="#install">Install</a>
-        <a class="button button-plain" href="https://docs.modx.pro/components/fetchit/" hreflang="ru">Docs (in Russian)</a>
-      </p>
-
-      <div class="stage">
-        <div class="window">
-          <div class="window-top">
-            <span class="dots" aria-hidden="true"></span>
-            <div class="tabs" id="tabs" role="tablist" aria-label="Files of the example">
-              <button type="button" role="tab" id="tab-chunk" aria-controls="file-chunk" aria-selected="false" tabindex="-1" data-needs-js disabled>myForm.tpl</button>
-              <button type="button" role="tab" id="tab-call" aria-controls="file-call" aria-selected="true" data-needs-js disabled>Snippet call</button>
-            </div>
-          </div>
-          <div class="editor">
-            <pre class="lines" aria-hidden="true">1
-2
-3
-4
-5
-6
-7
-8</pre>
-            <pre id="file-chunk" role="tabpanel" aria-labelledby="tab-chunk" tabindex="0"><code><span class="dim">&lt;</span><span class="tag">form</span> <span class="attr">action</span>=<span class="str">"<span class="dim">[[</span><span class="sign">~</span><span class="dim">[[</span><span class="sign">*</span>id<span class="dim">]]]]</span>"</span> <span class="attr">method</span>=<span class="str">"post"</span><span class="dim">&gt;</span>
-  <span class="dim">&lt;</span><span class="tag">input</span> <span class="attr">name</span>=<span class="str">"name"</span> <span class="attr">placeholder</span>=<span class="str">"Name"</span><span class="dim">&gt;</span>
-  <span class="dim">&lt;</span><span class="tag">span</span> <mark>data-error="name"</mark><span class="dim">&gt;</span><span class="dim">&lt;/</span><span class="tag">span</span><span class="dim">&gt;</span>
-  <span class="dim">&lt;</span><span class="tag">input</span> <span class="attr">type</span>=<span class="str">"email"</span> <span class="attr">name</span>=<span class="str">"email"</span> <span class="attr">placeholder</span>=<span class="str">"Email"</span><span class="dim">&gt;</span>
-  <span class="dim">&lt;</span><span class="tag">span</span> <mark>data-error="email"</mark><span class="dim">&gt;</span><span class="dim">&lt;/</span><span class="tag">span</span><span class="dim">&gt;</span>
-  <span class="dim">&lt;</span><span class="tag">button</span> <span class="attr">type</span>=<span class="str">"submit"</span><span class="dim">&gt;</span>Send<span class="dim">&lt;/</span><span class="tag">button</span><span class="dim">&gt;</span>
-  <span class="dim">&lt;</span><span class="tag">p</span> <span class="attr">role</span>=<span class="str">"alert"</span> <mark>data-success</mark><span class="dim">&gt;</span><span class="dim">&lt;/</span><span class="tag">p</span><span class="dim">&gt;</span>
-<span class="dim">&lt;/</span><span class="tag">form</span><span class="dim">&gt;</span></code></pre>
-            <pre id="file-call" role="tabpanel" aria-labelledby="tab-call" tabindex="0" data-shown><code><span class="dim">[[</span><span class="sign">!</span><mark>FetchIt</mark><span class="dim">?</span>
-  <span class="tag">&amp;form</span>=<span class="str">`myForm.tpl`</span>
-  <span class="tag">&amp;hooks</span>=<span class="str">`email`</span>
-  <span class="tag">&amp;emailTo</span>=<span class="str">`sales@example.com`</span>
-  <span class="tag">&amp;emailSubject</span>=<span class="str">`A request from the site`</span>
-  <span class="tag">&amp;validate</span>=<span class="str">`name:required,email:email:required`</span>
-  <span class="tag">&amp;successMessage</span>=<span class="str">`Thank you! Your message is sent.`</span>
-<span class="dim">]]</span></code></pre>
-          </div>
-        </div>
-        <div class="float hint" aria-hidden="true">
-          <p class="float-name">Email</p>
-          <b>anna@example</b>
-          <span>Please enter a valid email address.</span>
-        </div>
-        <div class="float passed" data-result="pass" aria-hidden="true">
-          <p class="float-name">Spam checks passed</p>
-          <ul>
-            <li><i></i>Token</li>
-            <li><i></i>Limit</li>
-            <li><i></i>Trap</li>
-            <li><i></i>Timer</li>
-          </ul>
-        </div>
-        <div class="float toast" aria-hidden="true"><span>Thank you! Your message is sent.</span><svg viewBox="0 0 22 22"><path d="m6.5 6.5 9 9m0-9-9 9"/></svg></div>
+      <div class="pitch">
+        <a class="pill" href="https://github.com/GulomovCreative/FetchIt/releases"><b>FetchIt 4.0.0</b>What’s new</a>
+        <h1 id="title">Spam-protected MODX&nbsp;forms <em>without&nbsp;page&nbsp;reloads</em></h1>
+        <p class="lead">Keep your markup and FormIt, and let FetchIt handle the sending.</p>
+        <p class="actions">
+          <a class="button button-next" href="#install">Install</a>
+          <a class="button button-plain" href="https://docs.modx.pro/components/fetchit/" hreflang="ru">Docs (in Russian)</a>
+        </p>
+        <ul class="facts">
+          <li>MODX&nbsp;2.8 and&nbsp;3</li>
+          <li>Works with FormIt</li>
+          <li>4&nbsp;spam checks by default</li>
+          <li>TypeScript types</li>
+          <li>Free, GPL-2.0</li>
+        </ul>
       </div>
-
-      <ul class="facts">
-        <li>MODX&nbsp;2.8 and&nbsp;3</li>
-        <li>Works with FormIt</li>
-        <li>4&nbsp;spam checks by default</li>
-        <li>TypeScript types</li>
-        <li>Free, GPL-2.0</li>
-      </ul>
+      <div class="art" role="img" aria-label="Three layers: your markup on top, FetchIt under it, FormIt at the base">
+        <svg viewBox="0 0 640 650">
+          <defs>
+            <linearGradient id="glass" x2="1" y2="1"><stop stop-color="#e6edf5"/><stop offset="1" stop-color="#bccbdb"/></linearGradient>
+            <linearGradient id="core" x2="1" y2="1"><stop stop-color="#6fd3ff"/><stop offset="1" stop-color="#0090dc"/></linearGradient>
+            <linearGradient id="base" x2="1" y2="1"><stop stop-color="#46566c"/><stop offset="1" stop-color="#1d2735"/></linearGradient>
+            <linearGradient id="rim" x2="1" y2="1"><stop stop-color="#56677e"/><stop offset="1" stop-color="#a9c3de"/></linearGradient>
+            <linearGradient id="send" x2="1" y2="1"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient>
+            <radialGradient id="halo"><stop stop-color="#00a6f4" stop-opacity=".3"/><stop offset="1" stop-color="#00a6f4" stop-opacity="0"/></radialGradient>
+            <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="24"/></filter>
+            <filter id="near" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+          </defs>
+          <ellipse cx="320" cy="330" rx="390" ry="330" fill="url(#halo)"/>
+        </svg>
+        <div class="drift" style="--from: -4s">
+          <svg viewBox="0 0 640 650"><g fill="#33485f"><g transform="matrix(.866 .5 -.866 .5 320 302)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 301)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 300)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 299)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 298)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 297)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 296)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 295)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 294)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 293)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 292)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 291)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 290)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 289)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g></g><g transform="matrix(.866 .5 -.866 .5 320 288)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" fill="url(#base)" stroke="url(#rim)" stroke-width="1.5"/></g><g transform="matrix(.866 .5 -.866 .5 320 288)"><text x="36" y="302" fill="#fff">FormIt</text></g></svg>
+        </div>
+        <div class="drift" style="--from: -2s">
+          <svg viewBox="0 0 640 650"><g transform="matrix(.866 .5 -.866 .5 320 210)"><rect x="18.0" y="18.0" width="292.5" height="292.5" rx="31.5" fill="#00a6f4" fill-opacity=".6" filter="url(#soft)"/></g><g fill="#006ba8"><g transform="matrix(.866 .5 -.866 .5 320 178)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 177)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 176)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 175)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 174)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 173)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 172)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 171)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 170)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 169)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 168)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 167)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g></g><g transform="matrix(.866 .5 -.866 .5 320 166)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" fill="url(#core)" stroke="#b5e9ff" stroke-width="1.5"/></g><g transform="matrix(.866 .5 -.866 .5 320 166)"><text x="36" y="302" fill="#fff">FetchIt</text></g></svg>
+        </div>
+        <div class="drift">
+          <svg viewBox="0 0 640 650"><g transform="matrix(.866 .5 -.866 .5 320 88)"><rect x="18.0" y="18.0" width="292.5" height="292.5" rx="31.5" fill="#032a45" fill-opacity=".6" filter="url(#soft)"/></g><g fill="#8499b0"><g transform="matrix(.866 .5 -.866 .5 320 54)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 53)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 52)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 51)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 50)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 49)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 48)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 47)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 46)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 45)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" /></g></g><g transform="matrix(.866 .5 -.866 .5 320 44)"><rect x="0.0" y="0.0" width="328.5" height="328.5" rx="31.5" fill="url(#glass)" stroke="#fff" stroke-width="1.5"/></g><g transform="matrix(.866 .5 -.866 .5 320 49)"><rect x="27.0" y="38.2" width="274.5" height="64.4" rx="13.5" fill="#17324d" fill-opacity="0.38" filter="url(#near)"/></g><g transform="matrix(.866 .5 -.866 .5 320 51)"><rect x="27.0" y="132.3" width="274.5" height="64.4" rx="13.5" fill="#17324d" fill-opacity="0.38" filter="url(#near)"/></g><g transform="matrix(.866 .5 -.866 .5 320 53)"><rect x="27.0" y="226.3" width="136.8" height="64.4" rx="13.5" fill="#0072b5" fill-opacity="0.6" filter="url(#near)"/></g><g transform="matrix(.866 .5 -.866 .5 320 44)"><text x="182" y="270" class="text-top">Your markup</text></g></svg>
+          <svg viewBox="0 0 640 650" class="drift" style="--from: -1s"><g fill="#a9bacd"><g transform="matrix(.866 .5 -.866 .5 320 37)"><rect x="27.0" y="38.2" width="274.5" height="64.4" rx="13.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 36)"><rect x="27.0" y="38.2" width="274.5" height="64.4" rx="13.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 35)"><rect x="27.0" y="38.2" width="274.5" height="64.4" rx="13.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 34)"><rect x="27.0" y="38.2" width="274.5" height="64.4" rx="13.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 33)"><rect x="27.0" y="38.2" width="274.5" height="64.4" rx="13.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 32)"><rect x="27.0" y="38.2" width="274.5" height="64.4" rx="13.5" /></g></g><g transform="matrix(.866 .5 -.866 .5 320 31)"><rect x="27.0" y="38.2" width="274.5" height="64.4" rx="13.5" fill="#fff"/></g></svg>
+          <svg viewBox="0 0 640 650" class="drift" style="--from: -3.2s"><g fill="#a9bacd"><g transform="matrix(.866 .5 -.866 .5 320 32)"><rect x="27.0" y="132.3" width="274.5" height="64.4" rx="13.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 31)"><rect x="27.0" y="132.3" width="274.5" height="64.4" rx="13.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 30)"><rect x="27.0" y="132.3" width="274.5" height="64.4" rx="13.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 29)"><rect x="27.0" y="132.3" width="274.5" height="64.4" rx="13.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 28)"><rect x="27.0" y="132.3" width="274.5" height="64.4" rx="13.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 27)"><rect x="27.0" y="132.3" width="274.5" height="64.4" rx="13.5" /></g></g><g transform="matrix(.866 .5 -.866 .5 320 26)"><rect x="27.0" y="132.3" width="274.5" height="64.4" rx="13.5" fill="#fff"/></g></svg>
+          <svg viewBox="0 0 640 650" class="drift" style="--from: -5.6s"><g fill="#0369a1"><g transform="matrix(.866 .5 -.866 .5 320 25)"><rect x="27.0" y="226.3" width="136.8" height="64.4" rx="13.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 24)"><rect x="27.0" y="226.3" width="136.8" height="64.4" rx="13.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 23)"><rect x="27.0" y="226.3" width="136.8" height="64.4" rx="13.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 22)"><rect x="27.0" y="226.3" width="136.8" height="64.4" rx="13.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 21)"><rect x="27.0" y="226.3" width="136.8" height="64.4" rx="13.5" /></g><g transform="matrix(.866 .5 -.866 .5 320 20)"><rect x="27.0" y="226.3" width="136.8" height="64.4" rx="13.5" /></g></g><g transform="matrix(.866 .5 -.866 .5 320 19)"><rect x="27.0" y="226.3" width="136.8" height="64.4" rx="13.5" fill="url(#send)" stroke="#8fdcff"/></g></svg>
+        </div>
+      </div>
     </div>
   </section>
 

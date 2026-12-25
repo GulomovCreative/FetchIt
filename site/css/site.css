@@ -1,6 +1,6 @@
 /* Neutral surfaces, 1px borders and one accent, the blue of the logo. The one
    signature of the page is the light that follows the pointer along the borders
-   of the cards and of the window in the hero. */
+   of the cards. */
 
 @font-face { font-family: Onest; font-weight: 400 700; font-display: swap; src: url(../fonts/onest-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
 @font-face { font-family: Onest; font-weight: 400 700; font-display: swap; src: url(../fonts/onest-cyrillic.woff2) format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
@@ -26,10 +26,9 @@
   --bad: #c01526;
   --shadow: 0 1px 2px rgb(16 19 23 / .05), 0 10px 28px -14px rgb(16 19 23 / .14);
   --shadow-s: 0 1px 2px rgb(16 19 23 / .05);
-  --shadow-l: 0 2px 6px rgb(16 19 23 / .08), 0 24px 48px -16px rgb(16 19 23 / .3);
-  --lift: #fff; --edge: #e2e5ea;
-  --dot: rgb(16 19 23 / .2); --glow: rgb(0 166 244 / .13); --accent-far: #0091d6;
   --shine: 7%;
+  --plate: #e2e5ea; --fields: #fff; /* the logo */
+  --page: var(--bg);
   --large: 16px; --radius: 10px; --small: 6px; /* cards; blocks in them and buttons; details */
   --mono: 'JetBrains Mono', Consolas, monospace;
 }
@@ -48,15 +47,12 @@
     --bad: #ff8b8b;
     --shadow: inset 0 1px 0 rgb(255 255 255 / .06);
     --shadow-s: 0 1px 2px rgb(0 0 0 / .4);
-    --shadow-l: 0 2px 6px rgb(0 0 0 / .4), 0 28px 56px -12px rgb(0 0 0 / .8);
     --shine: 9%;
-    --lift: #1c2129; --edge: #38404b;
-    --dot: rgb(255 255 255 / .2); --glow: rgb(0 166 244 / .17); --accent-far: #a8e2ff;
+    --plate: #4b5665; --fields: #f3f6f9;
   }
 }
 /* The code is dark in both themes */
-.window, .code {
-  --shine: 11%;
+.code {
   --ink: #e6edf3; --muted: #97a3b2; --line: #232a34; --accent-text: #5cc8fa; --good: #4ade80;
   color-scheme: dark; border: 1px solid var(--line); background: #0d1117; color: var(--ink);
 }
@@ -87,11 +83,11 @@ p { text-wrap: pretty; }
 @property --near { syntax: '<number>'; inherits: true; initial-value: 0; }
 :root { transition: --lit .4s; }
 :root[data-light] { --lit: 1; }
-.card, .window { --x: 50%; --y: 0px; position: relative; isolation: isolate; transition: --near .4s; }
-:root[data-light] :is(.card, .window):hover { --near: 1; }
-:is(.card, .window)::before, :is(.card, .window)::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; }
-:is(.card, .window)::before { z-index: 1; padding: 1px; background: radial-gradient(22rem circle at var(--x) var(--y), color-mix(in srgb, var(--accent) calc(var(--lit) * 100%), transparent), transparent), linear-gradient(color-mix(in srgb, var(--accent) 38%, transparent), transparent 9rem); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-:is(.card, .window)::after { z-index: -1; background: radial-gradient(26rem circle at var(--x) var(--y), color-mix(in srgb, var(--accent) calc(var(--near) * var(--shine)), transparent), transparent); }
+.card { --x: 50%; --y: 0px; position: relative; isolation: isolate; transition: --near .4s; }
+:root[data-light] .card:hover { --near: 1; }
+.card::before, .card::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; }
+.card::before { z-index: 1; padding: 1px; background: radial-gradient(22rem circle at var(--x) var(--y), color-mix(in srgb, var(--accent) calc(var(--lit) * 100%), transparent), transparent), linear-gradient(color-mix(in srgb, var(--accent) 38%, transparent), transparent 9rem); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.card::after { z-index: -1; background: radial-gradient(26rem circle at var(--x) var(--y), color-mix(in srgb, var(--accent) calc(var(--near) * var(--shine)), transparent), transparent); }
 
 .card { border: 1px solid var(--line); border-radius: var(--large); background: var(--card); box-shadow: var(--shadow); }
 .skip { position: absolute; left: 1rem; top: -5rem; z-index: 3; padding: .5rem 1rem; border-radius: var(--radius); background: var(--ink); color: var(--bg); }
@@ -109,8 +105,8 @@ p { text-wrap: pretty; }
 .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 4rem; }
 .logo { color: var(--ink); }
 .logo svg { display: block; }
-.logo-plate { fill: var(--line); }
-.logo-field { fill: var(--card); }
+.logo-plate { fill: var(--plate); }
+.logo-field { fill: var(--fields); }
 .logo-button { fill: var(--accent); }
 .top nav { display: flex; align-items: center; gap: 1.5rem; font-size: .9375rem; }
 .top nav a:not(.button) { color: var(--muted); text-decoration: none; }
@@ -118,13 +114,20 @@ p { text-wrap: pretty; }
 @media (max-width: 52rem) { .top-wide { display: none; } }
 @media (max-width: 40rem) { .top .button { display: none; } }
 
-/* Hero */
+/* Hero. Dark in both themes, and so is the header above it. The page rises
+   from behind the horizon, and the light comes from there. */
 
-.hero { position: relative; isolation: isolate; margin-top: -4.0625rem; padding-top: calc(4.0625rem + clamp(2.5rem, 4.5vw, 4rem)); text-align: center; }
-/* The dots under the header too, and a light behind the title */
-.hero::before, .hero::after { content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none; }
-.hero::before { background: radial-gradient(circle, var(--dot) 1px, transparent 1.5px) center top / 1.5rem 1.5rem; -webkit-mask: radial-gradient(ellipse 54rem 46rem at 50% 14rem, #000 20%, transparent); mask: radial-gradient(ellipse 54rem 46rem at 50% 14rem, #000 20%, transparent); }
-.hero::after { background: radial-gradient(ellipse 46rem 30rem at 50% 4rem, var(--glow), transparent); }
+.hero, :root:not([data-past]) .top {
+  --bg: #07090c; --card: #14181e; --line: #2a313b; --control: #69717d; --ink: #f3f5f7; --muted: #a3acb9;
+  --accent-text: #5cc8fa; --shadow-s: 0 1px 2px rgb(0 0 0 / .4); --plate: #4b5665; --fields: #f3f6f9;
+  color-scheme: dark;
+}
+.top, .top nav a, .logo, .logo path { transition: background-color .35s, border-color .35s, color .35s, fill .35s; }
+.hero { --rise: clamp(3.5rem, 7vw, 6.5rem); position: relative; isolation: isolate; overflow: hidden; margin-top: -4.0625rem; padding-block: calc(4.0625rem + clamp(1.75rem, 2.4vw, 2.25rem)) calc(var(--rise) + clamp(1.5rem, 2.4vw, 2.25rem)); background: radial-gradient(ellipse 75% 32rem at 50% 100%, rgb(0 140 230 / .5), rgb(20 70 200 / .22) 45%, transparent) var(--bg); color: var(--ink); }
+.hero::before, .hero::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
+.hero::before { --cell: 4.5rem; inset: 0; background: linear-gradient(rgb(255 255 255 / .08) 1px, transparent 1px) center bottom / var(--cell) var(--cell), linear-gradient(90deg, rgb(255 255 255 / .08) 1px, transparent 1px) center bottom / var(--cell) var(--cell); -webkit-mask: radial-gradient(ellipse 64rem 38rem at 60% 75%, #000, transparent); mask: radial-gradient(ellipse 64rem 38rem at 60% 75%, #000, transparent); }
+.hero::after { top: calc(100% - var(--rise)); left: 50%; width: max(190vw, 90rem); aspect-ratio: 3; transform: translateX(-50%); border-radius: 50%; background: var(--page); box-shadow: 0 -1px 1px #d6f3ff, 0 -6px 24px rgb(92 200 250 / .75), 0 -20px 70px rgb(0 166 244 / .45); }
+.hero .wrap { display: grid; align-items: center; }
 .pill { display: inline-flex; align-items: center; gap: .5rem; height: 2rem; margin-bottom: 1.5rem; padding: 0 .75rem; border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); border-radius: 99px; background: color-mix(in srgb, var(--card) 45%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: var(--muted); font-size: .8125rem; font-weight: 500; line-height: 1; text-decoration: none; white-space: nowrap; transition: border-color .15s, color .15s; }
 .pill:hover { border-color: color-mix(in srgb, var(--ink) 32%, transparent); color: var(--ink); }
 .pill b { color: var(--ink); font-weight: inherit; }
@@ -132,82 +135,39 @@ p { text-wrap: pretty; }
 .pill::after, .button-next::after { content: ''; width: .875rem; height: .875rem; margin-left: .5rem; background: currentColor; -webkit-mask: var(--arrow); mask: var(--arrow); --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 8h11M9 3.5 13.5 8 9 12.5'/%3E%3C/svg%3E"); }
 .pill::after { width: .75rem; height: .75rem; margin-left: -.125rem; }
 .button-next::after { transform: rotate(90deg); }
-.hero h1 { max-width: 17em; margin-inline: auto; font-size: min(8.7vw, clamp(2.25rem, 5.2vw, 4.25rem)); }
-.hero h1 em { background: linear-gradient(100deg, var(--accent-text), var(--accent-far)); -webkit-background-clip: text; background-clip: text; color: transparent; font-style: normal; }
-@media (forced-colors: active) { .hero h1 em { color: inherit; } }
-.lead { text-wrap: balance; margin-top: 1.25rem; color: var(--muted); font-size: clamp(1.125rem, 1.6vw, 1.25rem); }
-.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 2rem; }
+.hero h1 { font-size: min(8.7vw, clamp(2.25rem, 4.6vw, 3.5rem)); text-wrap: wrap; }
+.hero h1 em { color: var(--accent-text); font-style: normal; }
+.lead { max-width: 27em; margin-top: 1.25rem; color: var(--muted); font-size: clamp(1.125rem, 1.6vw, 1.25rem); text-wrap: balance; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+.facts { display: flex; flex-wrap: wrap; gap: .5rem 1.375rem; margin-top: 2.25rem; color: var(--muted); font-size: .875rem; }
+.facts li { position: relative; padding-left: .875rem; line-height: 1.25rem; }
+.facts li::before { content: ''; position: absolute; top: .4375rem; left: 0; width: .375rem; height: .375rem; border-radius: 50%; background: var(--accent); }
 
-/* The picture of the product: the code, and what the visitor gets from it */
-.stage { position: relative; margin-top: clamp(2.5rem, 4.5vw, 3.5rem); text-align: left; }
-.window { max-width: 58rem; margin-inline: auto; border-radius: var(--large); box-shadow: var(--shadow-l); }
-.window-top { border-radius: calc(var(--large) - 1px) calc(var(--large) - 1px) 0 0; display: flex; align-items: stretch; height: 2.875rem; padding-left: 1.25rem; border-bottom: 1px solid var(--line); background: #0a0d12; }
-.dots { width: 3.25rem; align-self: center; height: .6875rem; background: radial-gradient(circle at .3438rem, #39424e .3125rem, transparent .3438rem) 0 / 1.125rem; }
-.tabs { display: flex; min-width: 0; margin-left: 1rem; }
-.tabs button { padding: 0 1.125rem; border: 0; border-inline: 1px solid transparent; background: none; color: var(--muted); font-size: .875rem; white-space: nowrap; }
-.tabs button:enabled:hover { color: var(--ink); }
-.tabs [aria-selected="true"] { margin-bottom: -1px; border-color: var(--line); background: #0d1117; color: var(--ink); box-shadow: inset 0 2px var(--accent); }
-.window :focus-visible { outline-offset: -3px; }
-
-.editor { display: grid; grid-template-columns: auto minmax(0, 1fr); padding: 1.625rem 0 5.25rem; }
-.editor pre { padding: 0 1.5rem 0 0; font-size: 1rem; line-height: 1.85; }
-.editor .lines { padding: 0 1.75rem; color: #76808d; text-align: right; -webkit-user-select: none; user-select: none; }
-.editor [role] { grid-area: 1 / 2; visibility: hidden; }
-.editor [data-shown] { visibility: visible; }
-
-.float { position: absolute; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--lift); box-shadow: var(--shadow-l); animation: pop .7s .2s cubic-bezier(.2, .8, .3, 1) backwards; }
-@keyframes pop { from { opacity: 0; transform: translateY(.75rem); } }
-.float-name { margin-bottom: .625rem; color: var(--muted); font-size: .8125rem; font-weight: 500; line-height: 1.4; }
-.hint { top: 5.25rem; right: 0; width: 17.5rem; padding: 1rem 1.25rem 1.125rem; }
-.hint b { display: block; overflow: hidden; padding: .5rem .75rem; border: 1px solid var(--bad); border-radius: var(--small); background: var(--card); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 14%, transparent); font-size: .9375rem; font-weight: 400; }
-.hint span { display: block; margin-top: .5rem; color: var(--bad); font-size: .875rem; line-height: 1.4; }
-.passed { bottom: -2.25rem; left: 0; padding: 1rem 1.25rem 1.125rem; }
-.passed ul { display: flex; gap: 1.5rem; }
-.passed li { display: flex; align-items: center; gap: .5rem; font-size: .9375rem; font-weight: 500; }
-.passed i { flex: none; width: 1.375rem; height: 1.375rem; border-radius: 50%; background: var(--state); }
-.passed i::before { content: ''; display: block; width: 50%; height: 50%; margin: 25%; background: var(--lift); -webkit-mask: var(--sign) center / contain; mask: var(--sign) center / contain; }
-.stage .toast { right: 1.5rem; bottom: 1.625rem; width: 21rem; max-width: none; border-color: #b9f8cf; background: #dcfce7; box-shadow: var(--shadow-l); }
-
-/* Short facts in one line */
-.facts { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 5.5rem; color: var(--muted); font-size: .9375rem; }
-.facts li { padding-inline: 1.5rem; line-height: 1.25rem; }
-.facts li + li { border-left: 1px solid var(--line); }
-
-@media (max-width: 68rem) {
-  .window { max-width: none; margin-inline: 1rem; }
-  .editor pre { font-size: .9375rem; }
-  .hint { width: 13.5rem; padding: .875rem 1rem 1rem; }
-  .passed ul { gap: 1rem; }
-  .stage .toast { right: 0; }
-  .facts { gap: .5rem clamp(1rem, 2.4vw, 1.75rem); font-size: .875rem; }
-  .facts li { position: relative; padding: 0 0 0 .75rem; }
-  .facts li + li { border: 0; }
-  .facts li::before { content: ''; position: absolute; top: .4375rem; left: 0; width: .375rem; height: .375rem; border-radius: 50%; background: var(--accent); }
+/* The logo in layers: its plate is the markup of the site, FetchIt lies under
+   it, FormIt is the base. Every layer, field and button floats on its own; only
+   whole pictures move, so nothing is painted again. */
+.art { position: relative; aspect-ratio: 640 / 650; }
+.art svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.drift { position: absolute; inset: 0; animation: drift 6s var(--from, 0s) ease-in-out infinite alternate; }
+.art svg.drift { --by: .7%; animation-duration: 4.5s; }
+@keyframes drift { from { transform: translateY(calc(-1 * var(--by, 1%))); } to { transform: translateY(var(--by, 1%)); } }
+@media (prefers-reduced-motion: reduce) { .drift { animation: none !important; } }
+.art text { font: 600 27px Onest, 'Onest Fallback', sans-serif; letter-spacing: -.02em; }
+.art .text-top { fill: #33404e; font-size: 19px; }
+@media (min-width: 56rem) {
+  .hero .wrap { grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr); gap: 1.5rem; }
+  .art { width: min(100%, 32rem); margin-inline: auto 0; }
 }
-/* No layers on a phone: the window, two cards side by side and the message */
-@media (max-width: 52rem) {
-  .hero::after { background: radial-gradient(ellipse 22rem 22rem at 50% 3rem, var(--glow), transparent); }
-  .stage { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
-  .window { grid-column: 1 / -1; width: 100%; margin: 0; }
-  .editor { padding-bottom: 1.25rem; }
-  .float, .stage .toast { position: static; width: auto; box-shadow: var(--shadow); }
-  .hint, .passed { padding: .875rem 1rem; }
-  .passed ul { display: grid; gap: 0; }
-  .passed li { min-height: 1.625rem; font-size: .875rem; }
-  .passed i { width: 1.125rem; height: 1.125rem; }
-  .stage .toast { grid-column: 1 / -1; }
-  .facts { margin-top: 2rem; }
+@media (max-width: 55.99rem) {
+  .pitch { text-align: center; }
+  .lead { margin-inline: auto; }
+  .actions, .facts { justify-content: center; }
+  .facts { gap: .5rem 1rem; }
+  .facts li { padding-left: .75rem; }
+  .art { width: min(88%, 25rem); margin: 2rem auto 0; }
 }
-@media (max-width: 40rem) {
-  .window-top { padding-left: 1rem; }
-  .dots { display: none; }
-  .tabs { margin-left: -1rem; }
-  .tabs button:first-child { border-top-left-radius: calc(var(--large) - 1px); }
-  .editor .lines { display: none; }
-  .editor pre { padding: 0; font-size: .8125rem; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent); mask: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent); }
-  .editor pre code { display: inline-block; padding: 0 2.5rem 0 1rem; }
-  .facts { justify-content: flex-start; gap: .5rem 1.5rem; }
-}
+
+@media (max-width: 47.99rem) { .facts { display: none; } }
 
 /* The order of the events: a mark, then the line to the next one. With data-run
    the light goes through it once and stays. */
