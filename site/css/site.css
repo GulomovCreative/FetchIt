@@ -142,10 +142,10 @@ p { text-wrap: pretty; }
 .button-next::after { margin-bottom: var(--cap); transform: rotate(90deg); }
 .hero h1 { font-size: min(8.7vw, clamp(2.25rem, 4.6vw, 3.5rem)); text-wrap: wrap; }
 .hero h1 em { color: var(--accent-text); font-style: normal; }
-.lead { max-width: 27em; margin-top: 1.25rem; color: var(--muted); font-size: clamp(1.125rem, 1.6vw, 1.25rem); text-wrap: balance; }
+.lead { max-width: 31em; margin-top: 1.25rem; color: var(--muted); font-size: clamp(1.125rem, 1.6vw, 1.25rem); text-wrap: balance; }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
-.facts { display: flex; flex-wrap: wrap; gap: .5rem 1.375rem; margin-top: 2.25rem; color: var(--muted); font-size: .875rem; }
-.facts li { position: relative; padding-left: .875rem; line-height: 1.25rem; }
+.facts { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-top: 2.25rem; color: var(--muted); font-size: .875rem; }
+.facts li { position: relative; padding-left: .75rem; line-height: 1.25rem; }
 .facts li::before { content: ''; position: absolute; top: .4375rem; left: 0; width: .375rem; height: .375rem; border-radius: 50%; background: var(--accent); }
 
 /* The logo in layers: its plate is the markup of the site, FetchIt lies under
@@ -173,8 +173,6 @@ p { text-wrap: pretty; }
   .pitch { text-align: center; }
   .lead { margin-inline: auto; }
   .actions, .facts { justify-content: center; }
-  .facts { gap: .5rem 1rem; }
-  .facts li { padding-left: .75rem; }
   .art { width: min(88%, 25rem); margin: 2rem auto 0; }
 }
 
