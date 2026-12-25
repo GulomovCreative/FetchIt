@@ -402,10 +402,11 @@ p { text-wrap: pretty; }
 #install { padding-block: clamp(4.5rem, 9vw, 7.5rem); }
 .steps { counter-reset: step; display: grid; gap: 2.5rem 1.25rem; }
 .steps li { counter-increment: step; display: flex; flex-direction: column; min-width: 0; }
-.steps h3 { display: flex; align-items: center; gap: .625rem; }
-/* Capitals sit above the middle of the line, so the square is raised to them */
-.steps h3::before { content: counter(step); flex: none; transform: translateY(-.106rem); will-change: transform; display: grid; place-items: center; width: 1.625rem; height: 1.625rem; border: 1px solid var(--line); border-radius: var(--small); background: var(--card); color: var(--accent-text); font-size: .875rem; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: 0; }
-.steps li:first-child h3::before { padding-left: .09rem; } /* The flag of the 1 pulls it to the left */
+/* The box of the text is cut to its capitals, so they meet the middle of the
+   square in any font */
+.steps h3 { display: flex; align-items: center; gap: .625rem; line-height: 1.625rem; }
+.steps h3 span { text-box: trim-both cap alphabetic; }
+.steps h3::before { content: counter(step); flex: none; display: grid; place-items: center; width: 1.625rem; height: 1.625rem; border: 1px solid var(--line); border-radius: var(--small); background: var(--card); color: var(--accent-text); font-size: .875rem; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: 0; }
 .steps p { margin-top: .5rem; color: var(--muted); font-size: .9375rem; }
 .steps .code, .stores { flex: 1; margin-top: 1.25rem; }
 /* The opening tag of the form takes one line in a third of the page */
