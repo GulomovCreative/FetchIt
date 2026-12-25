@@ -404,7 +404,7 @@ pre .tag { color: #c4b1ee; }
 pre .attr { color: #e0ba86; }
 pre .str { color: #a3d0ae; }
 pre .sign { color: #f29cb8; }
-.stores { display: grid; gap: .75rem; }
+.stores { display: grid; grid-auto-rows: 1fr; gap: .75rem; }
 .stores a { display: grid; grid-template-columns: 2rem 1fr 1rem; column-gap: .75rem; align-content: center; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow-s); color: var(--ink); text-decoration: none; transition: border-color .15s; }
 .stores a:hover { border-color: var(--control); }
 .stores img { grid-row: span 2; align-self: center; width: 2rem; height: 2rem; object-fit: contain; }
@@ -412,7 +412,14 @@ pre .sign { color: #f29cb8; }
 .stores a:hover::after { background: var(--ink); }
 .stores b { font-weight: 500; }
 .stores span { color: var(--muted); font-size: .875rem; }
-@media (min-width: 62rem) { .steps { grid-template-columns: minmax(0, .8fr) minmax(0, 1.15fr) minmax(0, 1.05fr); row-gap: 0; } .steps li { display: grid; grid-row: span 3; grid-template-rows: subgrid; } }
+@media (min-width: 40rem) and (max-width: 67.99rem) { .stores { grid-template-columns: 1fr 1fr; } }
+/* Three even columns: the titles, the texts and the blocks share their rows */
+@media (min-width: 68rem) {
+  .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 0; }
+  .steps li { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
+  .steps pre { padding-inline: 1rem; }
+  .steps .code-top { padding-left: 1rem; }
+}
 
 .footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .875rem; }
 .footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem 2rem; padding-block: 1.75rem; }
