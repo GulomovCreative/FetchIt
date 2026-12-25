@@ -27,7 +27,6 @@
   --shadow: 0 1px 2px rgb(16 19 23 / .05), 0 10px 28px -14px rgb(16 19 23 / .14);
   --shadow-s: 0 1px 2px rgb(16 19 23 / .05);
   --shine: 7%;
-  --plate: #e2e5ea; --fields: #fff; /* the logo */
   --page: var(--bg);
   --large: 16px; --radius: 10px; --small: 6px; /* cards; blocks in them and buttons; details */
   --mono: 'JetBrains Mono', Consolas, monospace;
@@ -48,8 +47,7 @@
     --shadow: inset 0 1px 0 rgb(255 255 255 / .06);
     --shadow-s: 0 1px 2px rgb(0 0 0 / .4);
     --shine: 9%;
-    --plate: #4b5665; --fields: #f3f6f9;
-  }
+    }
 }
 /* The code is dark in both themes */
 .code {
@@ -106,9 +104,6 @@ p { text-wrap: pretty; }
 .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 4rem; }
 .logo { color: var(--ink); }
 .logo svg { display: block; }
-.logo-plate { fill: var(--plate); }
-.logo-field { fill: var(--fields); }
-.logo-button { fill: var(--accent); }
 .top nav { display: flex; align-items: center; gap: 1.5rem; font-size: .9375rem; }
 .top nav a:not(.button) { color: var(--muted); text-decoration: none; }
 .top nav a:not(.button):hover { color: var(--ink); }
@@ -120,10 +115,10 @@ p { text-wrap: pretty; }
 
 .hero, :root:not([data-past]) .top {
   --bg: #07090c; --card: #14181e; --line: #2a313b; --control: #69717d; --ink: #f3f5f7; --muted: #a3acb9;
-  --accent-text: #5cc8fa; --shadow-s: 0 1px 2px rgb(0 0 0 / .4); --plate: #4b5665; --fields: #f3f6f9;
+  --accent-text: #5cc8fa; --shadow-s: 0 1px 2px rgb(0 0 0 / .4);
   color-scheme: dark;
 }
-.top, .top nav a, .logo, .logo path { transition: background-color .35s, border-color .35s, color .35s, fill .35s; }
+.top, .top nav a, .logo { transition: background-color .35s, border-color .35s, color .35s, fill .35s; }
 .hero { --rise: clamp(3.5rem, 7vw, 6.5rem); position: relative; isolation: isolate; overflow: hidden; margin-top: -4.0625rem; padding-block: calc(4.0625rem + clamp(1.75rem, 2.4vw, 2.25rem)) calc(var(--rise) + clamp(1.5rem, 2.4vw, 2.25rem)); background: radial-gradient(ellipse 75% 32rem at 50% 100%, rgb(0 140 230 / .5), rgb(20 70 200 / .22) 45%, transparent) var(--bg); color: var(--ink); }
 .hero::before, .hero::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
 .hero::before { --cell: 4.5rem; inset: 0; background: linear-gradient(rgb(255 255 255 / .08) 1px, transparent 1px) center bottom / var(--cell) var(--cell), linear-gradient(90deg, rgb(255 255 255 / .08) 1px, transparent 1px) center bottom / var(--cell) var(--cell); -webkit-mask: radial-gradient(ellipse 64rem 38rem at 60% 75%, #000, transparent); mask: radial-gradient(ellipse 64rem 38rem at 60% 75%, #000, transparent); }
@@ -366,6 +361,9 @@ p { text-wrap: pretty; }
 .steps li:first-child h3::before { padding-left: .09rem; } /* The flag of the 1 pulls it to the left */
 .steps p { margin-top: .5rem; color: var(--muted); font-size: .9375rem; }
 .steps .code, .stores { flex: 1; margin-top: 1.25rem; }
+/* The opening tag of the form takes one line in a third of the page */
+.steps pre { padding-inline: 1rem; font-size: .78125rem; }
+.steps .code-top { padding-left: 1rem; }
 pre { padding: 1.125rem 1.25rem; overflow-x: auto; font-size: .8125rem; line-height: 1.75; tab-size: 2; }
 /* Syntax colours. The accent is only for what the reader should not miss. */
 mark { padding: .125rem 1px; margin-inline: -1px; border-radius: var(--small); background: rgb(0 166 244 / .16); color: var(--accent-text); }
@@ -390,9 +388,12 @@ pre .sign { color: #f29cb8; }
 @media (min-width: 68rem) {
   .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 0; }
   .steps li { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
-  .steps pre { padding-inline: 1rem; }
-  .steps .code-top { padding-left: 1rem; }
   .stores-top, .stores a { padding-inline: 1rem; }
+}
+@media (min-width: 68rem) and (max-width: 71.99rem) {
+  .steps { column-gap: .75rem; }
+  .steps pre { padding-inline: .5rem; }
+  .steps .code-top { padding-left: .5rem; }
 }
 
 .footer { border-top: 1px solid var(--line); color: var(--muted); font-size: .875rem; }
