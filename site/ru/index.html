@@ -284,7 +284,7 @@ Vue.createApp({ data: () <span class="tag">=&gt;</span> ({ sent: false }) }).mou
     <ol class="steps">
       <li>
         <h3>Установите пакет</h3>
-        <p>Это делается в&nbsp;Менеджере пакетов MODX. Если FormIt ещё&nbsp;нет, он&nbsp;установится вместе с&nbsp;FetchIt.</p>
+        <p>В&nbsp;Менеджере пакетов MODX. Если FormIt ещё&nbsp;нет, он&nbsp;установится&nbsp;сам.</p>
         <div class="stores">
           <a href="https://modstore.pro/packages/utilities/fetchit"><img src="../images/stores/modstore.png" alt="" width="32" height="32"><b>modstore.pro</b><span>Маркетплейс</span></a>
           <a href="https://extras.modx.com/package/fetchit"><img src="../images/stores/modx.svg" alt="" width="32" height="32"><b>MODX Extras</b><span>Официальный репозиторий</span></a>
@@ -295,18 +295,19 @@ Vue.createApp({ data: () <span class="tag">=&gt;</span> ({ sent: false }) }).mou
         <p>Это чанк с&nbsp;вашим HTML. Нового в&nbsp;нём только место&nbsp;для&nbsp;ошибки.</p>
         <div class="code">
           <div class="code-top"><span>Чанк myForm.tpl</span><button class="copy" type="button" hidden>Скопировать</button></div>
-          <pre tabindex="0" role="region" aria-label="Чанк формы"><code><span class="dim">&lt;</span><span class="tag">form</span> <span class="attr">action</span>=<span class="str">"</span><span class="dim">[[</span><span class="sign">~</span><span class="dim">[[</span><span class="sign">*</span>id<span class="dim">]]]]</span><span class="str">"</span> <span class="attr">method</span>=<span class="str">"post"</span><span class="dim">&gt;</span>
+          <pre tabindex="0" role="region" aria-label="Чанк формы"><code><span class="dim">&lt;</span><span class="tag">form</span> <span class="attr">method</span>=<span class="str">"post"</span>
+      <span class="attr">action</span>=<span class="str">"</span><span class="dim">[[</span><span class="sign">~</span><span class="dim">[[</span><span class="sign">*</span>id<span class="dim">]]]]</span><span class="str">"</span><span class="dim">&gt;</span>
   <span class="dim">&lt;</span><span class="tag">label</span><span class="dim">&gt;</span>Email
     <span class="dim">&lt;</span><span class="tag">input</span> <span class="attr">type</span>=<span class="str">"email"</span> <span class="attr">name</span>=<span class="str">"email"</span><span class="dim">&gt;</span>
   <span class="dim">&lt;/</span><span class="tag">label</span><span class="dim">&gt;</span>
   <span class="dim">&lt;</span><span class="tag">span</span> <mark>data-error="email"</mark><span class="dim">&gt;</span><span class="dim">&lt;/</span><span class="tag">span</span><span class="dim">&gt;</span>
-  <span class="dim">&lt;</span><span class="tag">button</span> <span class="attr">type</span>=<span class="str">"submit"</span><span class="dim">&gt;</span>Отправить<span class="dim">&lt;/</span><span class="tag">button</span><span class="dim">&gt;</span>
+  <span class="dim">&lt;</span><span class="tag">button</span><span class="dim">&gt;</span>Отправить<span class="dim">&lt;/</span><span class="tag">button</span><span class="dim">&gt;</span>
 <span class="dim">&lt;/</span><span class="tag">form</span><span class="dim">&gt;</span></code></pre>
         </div>
       </li>
       <li>
         <h3>Вызовите сниппет</h3>
-        <p>Параметры FormIt работают здесь как&nbsp;обычно.</p>
+        <p>Параметры FormIt работают как&nbsp;обычно: хуки, проверка полей, письма.</p>
         <div class="code">
           <div class="code-top"><span>Вызов сниппета</span><button class="copy" type="button" hidden>Скопировать</button></div>
           <pre tabindex="0" role="region" aria-label="Вызов сниппета"><code><span class="dim">[[</span><span class="sign">!</span><mark>FetchIt</mark><span class="dim">?</span>
