@@ -119,11 +119,11 @@
         <p>Submissions go through four checks before your form is processed. You don’t have to set anything up.</p>
         <div class="cell-demo">
           <div class="senders" id="senders" role="group" aria-label="Who sends the form">
-            <button type="button" data-sender="person" aria-pressed="true">Person</button>
-            <button type="button" data-sender="blind" aria-pressed="false">No token</button>
-            <button type="button" data-sender="flood" aria-pressed="false">Flood</button>
-            <button type="button" data-sender="greedy" aria-pressed="false">Filled it all</button>
-            <button type="button" data-sender="hasty" aria-pressed="false">Rush</button>
+            <button type="button" data-sender="person" aria-pressed="true" data-needs-js disabled>Person</button>
+            <button type="button" data-sender="blind" aria-pressed="false" data-needs-js disabled>No token</button>
+            <button type="button" data-sender="flood" aria-pressed="false" data-needs-js disabled>Flood</button>
+            <button type="button" data-sender="greedy" aria-pressed="false" data-needs-js disabled>Filled it all</button>
+            <button type="button" data-sender="hasty" aria-pressed="false" data-needs-js disabled>Rush</button>
           </div>
           <div class="checks" id="checks" style="--stop: 4">
             <ol>
@@ -179,12 +179,12 @@
           <li style="--i: 4"><i aria-hidden="true"></i><code>reset</code>form clears</li>
         </ol>
         <ul class="tools" id="tools">
-          <li><button type="button" data-tool="google-analytics" aria-pressed="true" data-needs-js disabled><img src="images/tools/google-analytics.svg" alt="" width="24" height="24">Google Analytics</button></li>
-          <li><button type="button" data-tool="yandex-metrica" aria-pressed="false" data-needs-js disabled><img src="images/tools/yandex-metrica.svg" alt="" width="24" height="24">Yandex Metrica</button></li>
-          <li><button type="button" data-tool="google-tag-manager" aria-pressed="false" data-needs-js disabled><img src="images/tools/google-tag-manager.svg" alt="" width="24" height="24">Google Tag Manager</button></li>
-          <li><button type="button" data-tool="matomo" aria-pressed="false" data-needs-js disabled><img src="images/tools/matomo.svg" alt="" width="24" height="24">Matomo</button></li>
-          <li><button type="button" data-tool="alpine" aria-pressed="false" data-needs-js disabled><img src="images/tools/alpine.svg" alt="" width="24" height="24">Alpine</button></li>
-          <li><button type="button" data-tool="vue" aria-pressed="false" data-needs-js disabled><img src="images/tools/vue.svg" alt="" width="24" height="24">Vue</button></li>
+          <li><button type="button" data-tool="google-analytics" aria-pressed="true" data-needs-js disabled><img src="images/tools/google-analytics.svg" alt="" width="32" height="32">Google Analytics</button></li>
+          <li><button type="button" data-tool="yandex-metrica" aria-pressed="false" data-needs-js disabled><img src="images/tools/yandex-metrica.svg" alt="" width="32" height="32">Yandex Metrica</button></li>
+          <li><button type="button" data-tool="google-tag-manager" aria-pressed="false" data-needs-js disabled><img src="images/tools/google-tag-manager.svg" alt="" width="32" height="32">Google Tag Manager</button></li>
+          <li><button type="button" data-tool="matomo" aria-pressed="false" data-needs-js disabled><img src="images/tools/matomo.svg" alt="" width="32" height="32">Matomo</button></li>
+          <li><button type="button" data-tool="alpine" aria-pressed="false" data-needs-js disabled><img src="images/tools/alpine.svg" alt="" width="32" height="32">Alpine</button></li>
+          <li><button type="button" data-tool="vue" aria-pressed="false" data-needs-js disabled><img src="images/tools/vue.svg" alt="" width="32" height="32">Vue</button></li>
           <li><a class="more away" href="https://docs.modx.pro/en/components/fetchit/examples/scenarios/">and more</a></li>
         </ul>
         <div class="code" id="examples">

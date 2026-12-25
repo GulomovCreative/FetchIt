@@ -5,9 +5,11 @@ const ru = document.documentElement.lang === 'ru'
 const texts = ru ? {
   busy: 'Решаем…',
   done: 'Решено',
+  failed: 'Не получилось',
 } : {
   busy: 'Solving…',
   done: 'Solved',
+  failed: 'Failed',
 }
 
 const $ = (id) => document.getElementById(id)
@@ -23,8 +25,6 @@ function onView (element, start) {
   }, { threshold: 0.5 }).observe(element)
 }
 
-document.querySelectorAll('[data-needs-js]').forEach(button => { button.disabled = false })
-
 /* The light that follows the mouse */
 
 const mouse = matchMedia('(hover: hover) and (pointer: fine)')
@@ -34,6 +34,7 @@ let frame
 
 function shine () {
   frame = undefined
+  if (!place) return
   const boxes = surfaces.map(surface => surface.getBoundingClientRect())
   surfaces.forEach(({ style }, i) => {
     style.setProperty('--x', `${place.clientX - boxes[i].left}px`)
@@ -183,10 +184,11 @@ async function solveOne (token) {
   const count = Number(solution) + 1
   made += count
   spent += ms
-  return { solution, ms, count }
+  return { solution, count }
 }
 
 async function solvePow () {
+  if ($('pow-again').disabled) return
   const card = $('pow')
   $('pow-again').disabled = true
   card.dataset.state = 'busy'
@@ -205,28 +207,43 @@ async function solvePow () {
   if (!calm.matches) {
     requestAnimationFrame(frame)
   }
-  const { solution, ms, count } = await solveOne(token)
-  solved = true
-  // A lucky solution is too short to measure the speed by.
-  while (made < 20000) {
-    await solveOne(newToken())
+  try {
+    const { solution, count } = await solveOne(token)
+    solved = true
+    // A lucky solution is too short to measure the speed by.
+    while (made < 20000) {
+      await solveOne(newToken())
+    }
+    await showHash(`${token}:${solution}`)
+    $('pow-tries').textContent = format(count)
+    // A try fits with a chance of 1 in 2 ** bits, so a form takes that many on
+    // average. Milliseconds for one form are seconds for 1000.
+    const seconds = spent / made * 2 ** bits
+    $('pow-one').textContent = format(Math.max(1, Math.round(seconds)), { style: 'unit', unit: 'millisecond' })
+    $('pow-bot').textContent = seconds < 60
+      ? format(Math.round(seconds), { style: 'unit', unit: 'second' })
+      : format(seconds / 60, { style: 'unit', unit: 'minute', maximumFractionDigits: 1 })
+    $('pow-state').textContent = texts.done
+    card.dataset.state = 'done'
+  } catch (error) {
+    // No script of the package, or no crypto.subtle outside of HTTPS.
+    console.error(error)
+    $('pow-one').textContent = $('pow-bot').textContent = '…'
+    $('pow-state').textContent = texts.failed
+    card.dataset.state = 'failed'
+  } finally {
+    solved = true
+    $('pow-again').disabled = false
   }
-  await showHash(`${token}:${solution}`)
-  $('pow-tries').textContent = format(count)
-  $('pow-one').textContent = format(Math.max(1, Math.round(ms)), { style: 'unit', unit: 'millisecond' })
-  // A try fits with a chance of 1 in 2 ** bits, so a form takes that many on
-  // average. Milliseconds for one form are seconds for 1000.
-  const seconds = spent / made * 2 ** bits
-  $('pow-bot').textContent = seconds < 60
-    ? format(Math.round(seconds), { style: 'unit', unit: 'second' })
-    : format(seconds / 60, { style: 'unit', unit: 'minute', maximumFractionDigits: 1 })
-  $('pow-state').textContent = texts.done
-  card.dataset.state = 'done'
-  $('pow-again').disabled = false
 }
 
 $('pow-again').addEventListener('click', async () => {
   await solvePow()
-  $('pow-again').focus({ preventScroll: true })
+  // A disabled button loses the focus. Give it back, unless it has moved on.
+  if (document.activeElement === document.body) $('pow-again').focus({ preventScroll: true })
 })
+
+/* All the handlers are in place */
+
+document.querySelectorAll('[data-needs-js]').forEach(button => { button.disabled = false })
 onView($('pow'), solvePow)
