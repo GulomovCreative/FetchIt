@@ -315,7 +315,9 @@ p { text-wrap: pretty; }
 .more:focus-visible { outline-offset: -3px; border-radius: 0 0 var(--radius) var(--radius); }
 :is(.services, .tools) li:last-child { grid-column: 1 / -1; }
 .notices { flex: 1; display: flex; flex-direction: column; margin-top: 1.75rem; }
+/* No fill of its own: at a height with a fraction Firefox lays it over the frame */
 .notices .more { border-top: 1px solid var(--line); }
+.notices .more:not(:hover) { background: none; }
 .toasts { flex: 1; display: grid; align-content: center; justify-content: center; grid-template-columns: minmax(0, 23rem); gap: .625rem; padding: 1.25rem; }
 /* The toasts in the colours of the package */
 .toast { display: flex; gap: .75rem; padding: .75rem .875rem .75rem 1rem; font-size: .9375rem; border: 1px solid #b9f8cf; border-radius: var(--radius); background: #dcfce7; color: #016630; line-height: 1.4; box-shadow: 0 .25rem .75rem rgb(0 0 0 / .08); }
@@ -361,7 +363,7 @@ p { text-wrap: pretty; }
 /* A block of code: a caption and a button to copy, then the code. Several
    examples lie in one cell. */
 .code { position: relative; display: grid; grid-template: auto 1fr / minmax(0, 1fr); min-width: 0; overflow: hidden; border-radius: var(--radius); }
-.code-top { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; padding: 0 .6875rem 0 1.25rem; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .8125rem; }
+.code-top { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; padding: 0 .6875rem 0 1.25rem; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .8125rem; line-height: 1.2; }
 .code pre { grid-area: 2 / 1; min-width: 0; }
 .code pre[data-for] { visibility: hidden; }
 .code pre[data-shown] { visibility: visible; }
