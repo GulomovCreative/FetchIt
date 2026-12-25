@@ -80,6 +80,4 @@ All settings are in the `fetchit` namespace: the script and the classes of inval
 
 | # | File | Caption |
 |---|------|---------|
-| 1 | `docs/images/notifier-readme-en.png` | The built-in notifications of FetchIt: an error and a successful submission |
-| 2 | `docs/images/notifier-mobile-en.png` | The notifications on a phone |
-| 3 | `docs/images/notifier-dark-en.png` | The notifications on a dark page |
+| 1 | `docs/images/extras-en.png` | The banner, 1280×853: the page of the package crops pictures to 3:2 |
