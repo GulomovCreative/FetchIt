@@ -83,6 +83,7 @@ function fade (block) {
 
 document.querySelectorAll('.code').forEach(block => {
   new ResizeObserver(() => fade(block)).observe(block)
+  document.fonts.addEventListener('loadingdone', () => fade(block)) // the font changes the width of the code
   block.addEventListener('scroll', () => fade(block), { capture: true, passive: true })
 
   const button = block.querySelector('.copy')
