@@ -156,7 +156,7 @@ p { text-wrap: pretty; }
 @keyframes drift { from { transform: translateY(calc(-1 * var(--by, 1%))); } to { transform: translateY(var(--by, 1%)); } }
 @media (prefers-reduced-motion: reduce) { .drift, .cast { animation: none !important; } }
 .art text { font: 600 27px Onest, 'Onest Fallback', sans-serif; letter-spacing: -.02em; }
-.art .text-top { fill: #33404e; font-size: 19px; }
+.art .text-top { fill: #26323f; text-anchor: end; }
 @media (min-width: 56rem) {
   /* The window without the header, and the header it lies under. The content
      keeps to the top, the rest of the height goes to the light below. */
