@@ -88,11 +88,11 @@ p { text-wrap: pretty; }
 :root[data-light] { --lit: 1; }
 .card { --x: 50%; --y: 0px; position: relative; isolation: isolate; transition: --near .4s; }
 :root[data-light] .card:hover { --near: 1; }
-.card::before, .card::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; }
-.card::before { z-index: 1; padding: 1px; background: radial-gradient(22rem circle at var(--x) var(--y), color-mix(in srgb, var(--accent) calc(var(--lit) * 100%), transparent), transparent), linear-gradient(color-mix(in srgb, var(--accent) 38%, transparent), transparent 9rem); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-.card::after { z-index: -1; background: radial-gradient(26rem circle at var(--x) var(--y), color-mix(in srgb, var(--accent) calc(var(--near) * var(--shine)), transparent), transparent); }
+.card::after { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: calc(var(--large) - 1px); pointer-events: none; background: radial-gradient(26rem circle at var(--x) var(--y), color-mix(in srgb, var(--accent) calc(var(--near) * var(--shine)), transparent), transparent); }
 
-.card { border: 1px solid var(--line); border-radius: var(--large); background: var(--card); box-shadow: var(--shadow); }
+/* The border is a background that shows from under the fill. A mask would cut its
+   inner corners square and leave the arcs thinner than the sides. */
+.card { --fill: linear-gradient(var(--card) 0 0) padding-box; border: 1px solid transparent; border-radius: var(--large); background: var(--fill), radial-gradient(22rem circle at var(--x) var(--y), color-mix(in srgb, var(--accent) calc(var(--lit) * 100%), transparent), transparent) border-box, linear-gradient(color-mix(in srgb, var(--accent) 38%, transparent), transparent 9rem) border-box, linear-gradient(var(--line) 0 0) border-box; box-shadow: var(--shadow); }
 .skip { position: absolute; left: 1rem; top: -5rem; z-index: 3; padding: .5rem 1rem; border-radius: var(--radius); background: var(--ink); color: var(--bg); }
 .skip:focus { top: 1rem; }
 
@@ -216,7 +216,7 @@ p { text-wrap: pretty; }
   .cell-head, .chain { align-self: center; }
 }
 
-.cell-wide { background: radial-gradient(32rem 20rem at 100% 0, color-mix(in srgb, var(--accent) 7%, transparent), transparent) var(--card); }
+.cell-wide { --fill: radial-gradient(32rem 20rem at 100% 0, color-mix(in srgb, var(--accent) 7%, transparent), transparent) padding-box, linear-gradient(var(--card) 0 0) padding-box; }
 .cell-wide .cell-demo { --step: 2rem; gap: var(--step); align-content: start; }
 .note { margin-top: 1.5rem; color: var(--muted); font-size: .8125rem; }
 
