@@ -31,6 +31,29 @@ function onView (element, start) {
 
 document.querySelectorAll('[data-needs-js]').forEach(button => { button.disabled = false })
 
+/* The tabs of the window */
+
+const tabs = [...$('tabs').children]
+
+function openTab (tab) {
+  tabs.forEach(item => {
+    const open = item === tab
+    item.setAttribute('aria-selected', String(open))
+    item.tabIndex = open ? 0 : -1
+    $(item.getAttribute('aria-controls')).toggleAttribute('data-shown', open)
+  })
+  tab.focus()
+}
+
+$('tabs').addEventListener('click', ({ target }) => { if (target.closest('[role="tab"]')) openTab(target) })
+$('tabs').addEventListener('keydown', event => {
+  // Two tabs: either arrow leads to the other one.
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    event.preventDefault()
+    openTab(tabs.find(tab => tab !== event.target))
+  }
+})
+
 /* The blocks of code */
 
 const shownCode = (block) => block.querySelector('pre[data-shown], pre:not([data-for])')
