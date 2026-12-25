@@ -7,7 +7,7 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 FetchIt 1.x was the package for MODX 2 and FetchIt 3.x the package for MODX 3.
 FetchIt 4 replaces both with one package and installs over either of them.
 
-## [Unreleased]
+## [4.1.0] - 2026-12-26
 
 ### Added
 
@@ -42,7 +42,8 @@ FetchIt 4 replaces both with one package and installs over either of them.
   stopped, and a network error, a timeout or a 502/503/504 of a proxy is
   retried after pauses of 1, 2 and 4 seconds, then 8 seconds each. A retry
   does not process a form twice (unless the protection store cannot be
-  written, which is logged): the server keeps the answer to a submission for
+  written, which is logged, or a captcha service takes longer to check the
+  answer than `&timeout`, so set at least 15 seconds with a captcha): the server keeps the answer to a submission for
   an hour under its key (`X-FetchIt-Submission`). A form sent again with the
   same data after a submission that got no answer carries its key too. The new
   token a retry gets counts against the limit of token exchanges. The event
@@ -328,7 +329,7 @@ explained in the README, [Upgrading to FetchIt 4](https://github.com/GulomovCrea
 
 - The first release: forms sent with the Fetch API and processed by FormIt or a snippet of your own.
 
-[Unreleased]: https://github.com/GulomovCreative/FetchIt/compare/v4.0.0...HEAD
+[4.1.0]: https://github.com/GulomovCreative/FetchIt/compare/v4.0.0...v4.1.0
 [4.0.0]: https://github.com/GulomovCreative/FetchIt/compare/v1.1.3...v4.0.0
 [3.1.4]: https://github.com/GulomovCreative/FetchIt/compare/a2f6d4d...v3.1.4
 [3.1.3]: https://github.com/GulomovCreative/FetchIt/compare/7ac236f...a2f6d4d

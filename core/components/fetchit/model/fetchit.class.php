@@ -17,7 +17,7 @@ class FetchIt
     /** How many forms the session remembers, the last shown ones */
     const SESSION_FORMS = 50;
 
-    public $version = '4.0.0';
+    public $version = '4.1.0';
     /** @var modX $modx */
     public $modx;
     /** @var array $config */

@@ -762,7 +762,7 @@ class FetchItTest extends TestCase
 
         $this->fetchit()->registerScript();
 
-        $this->assertStringContainsString('/js/fetchit.js?v=4.0.0" defer></script>', $this->modx->resource->_output);
+        $this->assertStringContainsString('/js/fetchit.js?v=4.1.0" defer></script>', $this->modx->resource->_output);
     }
 
     public function testMarkerIsRemovedThroughAResourceWrapperWithoutAHead()
