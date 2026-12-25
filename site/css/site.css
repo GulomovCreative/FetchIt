@@ -21,7 +21,7 @@
   --ink: #101317;
   --muted: #59616d;
   /* The accent, and its shades for text: dark on light, light on dark. No other
-     blue is set by a number, except in the layers of the logo. */
+     blue is set by a number, except in the layers of the logo and the glow of the hero. */
   --accent: #00a6f4;
   --accent-dark: #0070a8;
   --accent-light: #5cc8fa;
@@ -76,7 +76,6 @@ h1 { font-size: clamp(2.25rem, 4.3vw, 3.5rem); line-height: 1.08; letter-spacing
 .head h2 { font-size: min(7.1vw, clamp(2rem, 3.6vw, 3rem)); line-height: 1.1; letter-spacing: -.032em; }
 h3 { font-size: 1.375rem; line-height: 1.25; letter-spacing: -.022em; }
 p { text-wrap: pretty; }
-.small { color: var(--muted); font-size: .875rem; line-height: 1.5; }
 
 .wrap { width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: clamp(1.25rem, 3vw, 2rem); }
 /* The light. The script gives the place of the pointer to every surface and
@@ -124,7 +123,7 @@ p { text-wrap: pretty; }
   --accent-text: var(--accent-light); --shadow-s: 0 1px 2px rgb(0 0 0 / .4);
   color-scheme: dark;
 }
-.top, .top nav a, .logo { transition: background-color .35s, border-color .35s, color .35s, fill .35s; }
+.top, .top nav a, .logo { transition: background-color .35s, border-color .35s, color .35s; }
 .hero { --rise: clamp(3.5rem, 7vw, 6.5rem); position: relative; isolation: isolate; overflow: hidden; margin-top: -4.0625rem; padding-block: calc(4.0625rem + clamp(1.75rem, 2.4vw, 2.25rem)) calc(var(--rise) + clamp(1.5rem, 2.4vw, 2.25rem)); background: radial-gradient(ellipse 75% 32rem at 50% 100%, color-mix(in srgb, var(--accent) 42%, transparent), rgb(20 70 200 / .22) 45%, transparent) var(--bg); color: var(--ink); }
 .hero::before, .hero::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
 .hero::before { --cell: 4.5rem; inset: 0; background: linear-gradient(rgb(255 255 255 / .08) 1px, transparent 1px) center bottom / var(--cell) var(--cell), linear-gradient(90deg, rgb(255 255 255 / .08) 1px, transparent 1px) center bottom / var(--cell) var(--cell); -webkit-mask: radial-gradient(ellipse 64rem 38rem at 60% 75%, #000, transparent); mask: radial-gradient(ellipse 64rem 38rem at 60% 75%, #000, transparent); }
@@ -218,7 +217,7 @@ p { text-wrap: pretty; }
 .cell-wide .cell-demo { --step: 2rem; gap: var(--step); align-content: start; }
 .note { margin-top: 1.5rem; color: var(--muted); font-size: .8125rem; }
 
-/* Equal cells: nothing here depends on the choice, so nothing moves */
+/* The sizes do not depend on the choice, so nothing moves */
 .senders { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 3px; border-radius: var(--radius); background: var(--soft); }
 .senders button { grid-column: span 2; min-width: 0; padding: .375rem .25rem; border: 0; border-radius: var(--small); background: none; color: var(--muted); font-size: .875rem; line-height: 1.4; white-space: nowrap; transition: color .15s, background .15s; }
 .senders button:nth-child(n + 4) { grid-column: span 3; }
@@ -248,7 +247,7 @@ p { text-wrap: pretty; }
 .checks i { display: grid; place-items: center; width: var(--mark); height: var(--mark); border: 1.5px solid var(--line); border-radius: 50%; }
 .checks i::before { content: ''; width: .8125rem; height: .8125rem; background: var(--state, transparent); opacity: 0; -webkit-mask: var(--sign) center / contain; mask: var(--sign) center / contain; }
 [data-result="pass"], [data-state="done"] .badge, .copy [data-for="copied"], .copy[data-state="copied"] { --state: var(--good); --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E"); }
-[data-result="stop"], .copy [data-for="failed"], .copy[data-state="failed"] { --state: var(--bad); --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round'%3E%3Cpath d='m4 4 8 8m0-8-8 8'/%3E%3C/svg%3E"); }
+[data-result="stop"], [data-state="failed"] .badge, .copy [data-for="failed"], .copy[data-state="failed"] { --state: var(--bad); --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round'%3E%3Cpath d='m4 4 8 8m0-8-8 8'/%3E%3C/svg%3E"); }
 .checks [data-result] i { border-color: color-mix(in srgb, var(--state) 50%, var(--card)); background: color-mix(in srgb, var(--state) 11%, transparent); }
 .checks [data-result] i::before { opacity: 1; }
 .checks li:not([data-result]) { color: var(--muted); }
@@ -299,7 +298,6 @@ p { text-wrap: pretty; }
 .pow-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .pow-foot .button { flex: none; }
 
-/* The toasts in the colours of the package */
 /* One frame with hairlines for the notifications, the captcha services and the
    tools of the JavaScript API. A link takes the last row. */
 .notices, .services, .tools { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); }
@@ -313,6 +311,7 @@ p { text-wrap: pretty; }
 .notices { flex: 1; display: flex; flex-direction: column; margin-top: 1.75rem; }
 .notices .more { border-top: 1px solid var(--line); }
 .toasts { flex: 1; display: grid; align-content: center; justify-content: center; grid-template-columns: minmax(0, 23rem); gap: .625rem; padding: 1.25rem; }
+/* The toasts in the colours of the package */
 .toast { display: flex; gap: .75rem; padding: .75rem .875rem .75rem 1rem; font-size: .9375rem; border: 1px solid #b9f8cf; border-radius: var(--radius); background: #dcfce7; color: #016630; line-height: 1.4; box-shadow: 0 .25rem .75rem rgb(0 0 0 / .08); }
 .toast-error { border-color: #ffc9c9; background: #ffe2e2; color: #9f0712; }
 .toast span { flex: 1; }
@@ -322,7 +321,7 @@ p { text-wrap: pretty; }
 
 .services { flex: 1; grid-template-rows: 1fr 1fr auto; margin-top: 1.75rem; }
 .services li:not(:last-child) { padding: .875rem .5rem; }
-@media (max-width: 30rem) { .services li:not(:last-child), .tools button { font-size: .8125rem; } }
+@media (max-width: 30rem) { .services li:not(:last-child) { font-size: .8125rem; } }
 
 /* The order of the events, from edge to edge */
 .chain { color: var(--muted); font-size: .8125rem; line-height: 1.5; }
