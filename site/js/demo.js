@@ -5,9 +5,15 @@ const ru = document.documentElement.lang === 'ru'
 const texts = ru ? {
   busy: 'Решаем…',
   done: 'Решено',
+  copy: 'Скопировать',
+  copied: 'Скопировано',
+  failed: 'Не вышло',
 } : {
   busy: 'Solving…',
   done: 'Solved',
+  copy: 'Copy',
+  copied: 'Copied',
+  failed: 'Failed',
 }
 
 const $ = (id) => document.getElementById(id)
@@ -24,6 +30,36 @@ function onView (element, start) {
 }
 
 document.querySelectorAll('[data-needs-js]').forEach(button => { button.disabled = false })
+
+/* The blocks of code */
+
+const shownCode = (block) => block.querySelector('pre[data-shown], pre:not([data-for])')
+
+/** Fades the right edge while a part of the code is behind it. */
+function fade (block) {
+  const code = shownCode(block)
+  block.toggleAttribute('data-more', code.scrollWidth - code.clientWidth - code.scrollLeft > 1)
+}
+
+document.querySelectorAll('.code').forEach(block => {
+  new ResizeObserver(() => fade(block)).observe(block)
+  block.addEventListener('scroll', () => fade(block), { capture: true, passive: true })
+
+  const button = block.querySelector('.copy')
+  let timer
+  button.hidden = !navigator.clipboard
+  button.addEventListener('click', async () => {
+    const state = await navigator.clipboard.writeText(shownCode(block).textContent).then(() => 'copied', () => 'failed')
+    button.dataset.state = state
+    button.textContent = $('copied').textContent = texts[state]
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      delete button.dataset.state
+      button.textContent = texts.copy
+      $('copied').textContent = ''
+    }, 2000)
+  })
+})
 
 /* The checks. The states are set at once, and CSS plays them in turn. */
 
@@ -63,6 +99,8 @@ $('tools').addEventListener('click', ({ target }) => {
       button.setAttribute('aria-pressed', String(button.dataset.tool === tool))
     })
     $('examples').querySelectorAll('pre').forEach(example => { example.toggleAttribute('data-shown', example.dataset.for === tool) })
+    $('example-name').textContent = shownCode($('examples')).getAttribute('aria-label')
+    fade($('examples'))
   }
 })
 
