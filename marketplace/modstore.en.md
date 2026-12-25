@@ -120,7 +120,7 @@ The TypeScript types ship next to the script — `fetchit.d.ts` with the class, 
 
 ### No dependencies
 
-The script needs no jQuery or other libraries: the native Fetch API and `FormData` (`XMLHttpRequest` for forms with files). Minified it is 19 KB, about 7 KB over the network in gzip. It is loaded with `defer` and loads nothing else, except the script of the captcha provider when a captcha is on. A page can hold as many forms as you like, each with its own key and its own handler.
+The script needs no jQuery or other libraries: the native Fetch API and `FormData` (`XMLHttpRequest` for forms with files). Minified it is 34 KB, about 11 KB over the network in gzip. It is loaded with `defer` and loads nothing else, except the script of the captcha provider when a captcha is on. A page can hold as many forms as you like, each with its own key and its own handler.
 
 ### One package for MODX 2.8 and MODX 3
 

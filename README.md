@@ -414,7 +414,7 @@ All settings are in the `fetchit` namespace.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `fetchit.frontend.js` | `[[+assetsUrl]]js/fetchit.js` | The FetchIt script. The minified `js/fetchit.min.js` is about 19 KB instead of 36 (about 7 KB instead of 10 gzipped) |
+| `fetchit.frontend.js` | `[[+assetsUrl]]js/fetchit.js` | The FetchIt script. The minified `js/fetchit.min.js` is about 34 KB instead of 71 (about 11 KB instead of 20 gzipped) |
 | `fetchit.frontend.js.classname` | `FetchIt` | The class that handles the forms, when you extended the bundled one |
 | `fetchit.frontend.input.invalid.class` | `is-invalid` | The class of an invalid field |
 | `fetchit.frontend.custom.invalid.class` | | The class for the `data-custom` elements of an invalid field |

@@ -414,7 +414,7 @@ if (form) {
 
 | Настройка | По умолчанию | Что делает |
 |---|---|---|
-| `fetchit.frontend.js` | `[[+assetsUrl]]js/fetchit.js` | Скрипт FetchIt. Минифицированный `js/fetchit.min.js` весит около 19 КБ вместо 36 (в gzip около 7 КБ вместо 10) |
+| `fetchit.frontend.js` | `[[+assetsUrl]]js/fetchit.js` | Скрипт FetchIt. Минифицированный `js/fetchit.min.js` весит около 34 КБ вместо 71 (в gzip около 11 КБ вместо 20) |
 | `fetchit.frontend.js.classname` | `FetchIt` | Класс, который обрабатывает формы, если вы расширили встроенный |
 | `fetchit.frontend.input.invalid.class` | `is-invalid` | Класс поля с ошибкой |
 | `fetchit.frontend.custom.invalid.class` | | Класс для элементов `data-custom` поля с ошибкой |
