@@ -304,6 +304,8 @@ p { text-wrap: pretty; }
 .services, .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); }
 .services li:not(:last-child), .tools button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .625rem; background: var(--card); font-size: .9375rem; font-weight: 500; line-height: 1.4; text-align: center; }
 .services :is(img, svg), .tools img { object-fit: contain; width: 2rem; height: 2rem; }
+/* hCaptcha lets only the sites that use it show its logo */
+.services .plain { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .more { display: flex; align-items: center; justify-content: center; height: 2.75rem; background: var(--card); color: var(--ink); font-size: .9375rem; font-weight: 500; line-height: 1; text-decoration: none; transition: background .15s; }
 .more:hover { background: var(--soft); }
 .more:focus-visible { outline-offset: -3px; border-radius: 0 0 var(--radius) var(--radius); }
